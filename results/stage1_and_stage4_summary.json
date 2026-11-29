@@ -1,0 +1,498 @@
+{
+  "stage1_gate1_probeflow_evaluation": {
+    "reactive_dob_current": {
+      "ahead_speed_mae_mps": 6.2464,
+      "ahead_vector_epe_mps": 7.0523,
+      "ahead_direction_cosine_sim": 0.3838
+    },
+    "naive_probe_mean": {
+      "ahead_speed_mae_mps": 5.3397,
+      "ahead_vector_epe_mps": 5.536,
+      "ahead_direction_cosine_sim": 0.9756
+    },
+    "wake_debiased_prior": {
+      "ahead_speed_mae_mps": 4.5091,
+      "ahead_vector_epe_mps": 4.8151,
+      "ahead_direction_cosine_sim": 0.9759
+    },
+    "probeflow_operator_ours": {
+      "ahead_speed_mae_mps": 0.7014,
+      "ahead_vector_epe_mps": 0.8986,
+      "ahead_direction_cosine_sim": 0.9724
+    },
+    "gate1_passed": true
+  },
+  "stage4_gate4_46m_longrange_sitl": {
+    "by_density_tier": {
+      "dense60": {
+        "ego_planner": {
+          "n_episodes": 6,
+          "success_rate": 0.3333,
+          "success_ci95": [
+            0.0,
+            0.6667
+          ],
+          "collision_rate": 0.6667,
+          "collision_ci95": [
+            0.3333,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 26.93,
+          "mean_forward_speed_mps": 2.082,
+          "mean_min_margin_m": 0.0438,
+          "mean_shield_intervention_rate": 0.0,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 46.13,
+          "cpu_total_loop_p95_ms": 47.38,
+          "cpu_total_loop_p99_ms": 48.13
+        },
+        "fast_planner": {
+          "n_episodes": 6,
+          "success_rate": 0.1667,
+          "success_ci95": [
+            0.0,
+            0.5
+          ],
+          "collision_rate": 0.8333,
+          "collision_ci95": [
+            0.5,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 18.5,
+          "mean_forward_speed_mps": 1.949,
+          "mean_min_margin_m": -0.0001,
+          "mean_shield_intervention_rate": 0.0,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 34.43,
+          "cpu_total_loop_p95_ms": 35.39,
+          "cpu_total_loop_p99_ms": 35.9
+        },
+        "dob_wind_mppi": {
+          "n_episodes": 6,
+          "success_rate": 0.6667,
+          "success_ci95": [
+            0.3333,
+            1.0
+          ],
+          "collision_rate": 0.3333,
+          "collision_ci95": [
+            0.0,
+            0.6667
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 43.08,
+          "mean_forward_speed_mps": 1.546,
+          "mean_min_margin_m": 0.1018,
+          "mean_shield_intervention_rate": 0.0016,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 46.29,
+          "cpu_total_loop_p95_ms": 47.61,
+          "cpu_total_loop_p99_ms": 48.31
+        },
+        "pure_cnn_hybrid": {
+          "n_episodes": 6,
+          "success_rate": 0.5,
+          "success_ci95": [
+            0.1667,
+            0.8333
+          ],
+          "collision_rate": 0.5,
+          "collision_ci95": [
+            0.1667,
+            0.8333
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 30.19,
+          "mean_forward_speed_mps": 1.137,
+          "mean_min_margin_m": 0.0201,
+          "mean_shield_intervention_rate": 0.0035,
+          "cpu_operator_p50_ms": 28.71,
+          "est_orin_trt_fp16_ms": 4.02,
+          "cpu_total_loop_p50_ms": 86.6,
+          "cpu_total_loop_p95_ms": 101.9,
+          "cpu_total_loop_p99_ms": 112.44
+        },
+        "ag_fno_hybrid_ours": {
+          "n_episodes": 6,
+          "success_rate": 0.3333,
+          "success_ci95": [
+            0.0,
+            0.6667
+          ],
+          "collision_rate": 0.6667,
+          "collision_ci95": [
+            0.3333,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 32.46,
+          "mean_forward_speed_mps": 1.343,
+          "mean_min_margin_m": 0.0198,
+          "mean_shield_intervention_rate": 0.0034,
+          "cpu_operator_p50_ms": 27.85,
+          "est_orin_trt_fp16_ms": 3.9,
+          "cpu_total_loop_p50_ms": 84.61,
+          "cpu_total_loop_p95_ms": 87.39,
+          "cpu_total_loop_p99_ms": 90.23
+        }
+      },
+      "dense80": {
+        "ego_planner": {
+          "n_episodes": 6,
+          "success_rate": 0.0,
+          "success_ci95": [
+            0.0,
+            0.0
+          ],
+          "collision_rate": 1.0,
+          "collision_ci95": [
+            1.0,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 16.59,
+          "mean_forward_speed_mps": 2.269,
+          "mean_min_margin_m": -0.0254,
+          "mean_shield_intervention_rate": 0.0,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 49.3,
+          "cpu_total_loop_p95_ms": 50.54,
+          "cpu_total_loop_p99_ms": 56.47
+        },
+        "fast_planner": {
+          "n_episodes": 6,
+          "success_rate": 0.1667,
+          "success_ci95": [
+            0.0,
+            0.5
+          ],
+          "collision_rate": 0.8333,
+          "collision_ci95": [
+            0.5,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 29.58,
+          "mean_forward_speed_mps": 1.862,
+          "mean_min_margin_m": 0.0161,
+          "mean_shield_intervention_rate": 0.0,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 36.8,
+          "cpu_total_loop_p95_ms": 37.92,
+          "cpu_total_loop_p99_ms": 38.39
+        },
+        "dob_wind_mppi": {
+          "n_episodes": 6,
+          "success_rate": 0.3333,
+          "success_ci95": [
+            0.0,
+            0.6667
+          ],
+          "collision_rate": 0.5,
+          "collision_ci95": [
+            0.1667,
+            0.8333
+          ],
+          "timeout_rate": 0.1667,
+          "mean_progress_m": 34.94,
+          "mean_forward_speed_mps": 1.405,
+          "mean_min_margin_m": 0.0229,
+          "mean_shield_intervention_rate": 0.0021,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 48.43,
+          "cpu_total_loop_p95_ms": 49.7,
+          "cpu_total_loop_p99_ms": 50.34
+        },
+        "pure_cnn_hybrid": {
+          "n_episodes": 6,
+          "success_rate": 0.1667,
+          "success_ci95": [
+            0.0,
+            0.5
+          ],
+          "collision_rate": 0.6667,
+          "collision_ci95": [
+            0.2458,
+            1.0
+          ],
+          "timeout_rate": 0.1667,
+          "mean_progress_m": 19.53,
+          "mean_forward_speed_mps": 1.041,
+          "mean_min_margin_m": 0.0424,
+          "mean_shield_intervention_rate": 0.0028,
+          "cpu_operator_p50_ms": 29.01,
+          "est_orin_trt_fp16_ms": 4.06,
+          "cpu_total_loop_p50_ms": 87.94,
+          "cpu_total_loop_p95_ms": 103.81,
+          "cpu_total_loop_p99_ms": 116.99
+        },
+        "ag_fno_hybrid_ours": {
+          "n_episodes": 6,
+          "success_rate": 0.3333,
+          "success_ci95": [
+            0.0,
+            0.6667
+          ],
+          "collision_rate": 0.6667,
+          "collision_ci95": [
+            0.3333,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 29.05,
+          "mean_forward_speed_mps": 1.294,
+          "mean_min_margin_m": 0.022,
+          "mean_shield_intervention_rate": 0.001,
+          "cpu_operator_p50_ms": 28.6,
+          "est_orin_trt_fp16_ms": 4.0,
+          "cpu_total_loop_p50_ms": 86.95,
+          "cpu_total_loop_p95_ms": 89.61,
+          "cpu_total_loop_p99_ms": 91.88
+        }
+      },
+      "dense100": {
+        "ego_planner": {
+          "n_episodes": 6,
+          "success_rate": 0.0,
+          "success_ci95": [
+            0.0,
+            0.0
+          ],
+          "collision_rate": 1.0,
+          "collision_ci95": [
+            1.0,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 16.29,
+          "mean_forward_speed_mps": 2.015,
+          "mean_min_margin_m": -0.0095,
+          "mean_shield_intervention_rate": 0.0,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 48.7,
+          "cpu_total_loop_p95_ms": 49.8,
+          "cpu_total_loop_p99_ms": 50.18
+        },
+        "fast_planner": {
+          "n_episodes": 6,
+          "success_rate": 0.1667,
+          "success_ci95": [
+            0.0,
+            0.5
+          ],
+          "collision_rate": 0.8333,
+          "collision_ci95": [
+            0.5,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 27.26,
+          "mean_forward_speed_mps": 1.53,
+          "mean_min_margin_m": 0.0097,
+          "mean_shield_intervention_rate": 0.0,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 36.35,
+          "cpu_total_loop_p95_ms": 37.16,
+          "cpu_total_loop_p99_ms": 37.61
+        },
+        "dob_wind_mppi": {
+          "n_episodes": 6,
+          "success_rate": 0.1667,
+          "success_ci95": [
+            0.0,
+            0.5
+          ],
+          "collision_rate": 0.8333,
+          "collision_ci95": [
+            0.5,
+            1.0
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 19.15,
+          "mean_forward_speed_mps": 1.094,
+          "mean_min_margin_m": -0.0008,
+          "mean_shield_intervention_rate": 0.0095,
+          "cpu_operator_p50_ms": 0.0,
+          "est_orin_trt_fp16_ms": 0.0,
+          "cpu_total_loop_p50_ms": 47.15,
+          "cpu_total_loop_p95_ms": 48.3,
+          "cpu_total_loop_p99_ms": 48.97
+        },
+        "pure_cnn_hybrid": {
+          "n_episodes": 6,
+          "success_rate": 0.3333,
+          "success_ci95": [
+            0.0,
+            0.6667
+          ],
+          "collision_rate": 0.5,
+          "collision_ci95": [
+            0.1667,
+            0.8333
+          ],
+          "timeout_rate": 0.1667,
+          "mean_progress_m": 30.12,
+          "mean_forward_speed_mps": 0.556,
+          "mean_min_margin_m": 0.0418,
+          "mean_shield_intervention_rate": 0.0008,
+          "cpu_operator_p50_ms": 29.28,
+          "est_orin_trt_fp16_ms": 4.1,
+          "cpu_total_loop_p50_ms": 85.27,
+          "cpu_total_loop_p95_ms": 108.27,
+          "cpu_total_loop_p99_ms": 121.13
+        },
+        "ag_fno_hybrid_ours": {
+          "n_episodes": 6,
+          "success_rate": 0.6667,
+          "success_ci95": [
+            0.3333,
+            1.0
+          ],
+          "collision_rate": 0.3333,
+          "collision_ci95": [
+            0.0,
+            0.6667
+          ],
+          "timeout_rate": 0.0,
+          "mean_progress_m": 35.14,
+          "mean_forward_speed_mps": 0.881,
+          "mean_min_margin_m": 0.084,
+          "mean_shield_intervention_rate": 0.0001,
+          "cpu_operator_p50_ms": 27.44,
+          "est_orin_trt_fp16_ms": 3.84,
+          "cpu_total_loop_p50_ms": 83.38,
+          "cpu_total_loop_p95_ms": 87.13,
+          "cpu_total_loop_p99_ms": 89.2
+        }
+      }
+    },
+    "overall_paired_46m": {
+      "ego_planner": {
+        "n_episodes": 18,
+        "success_rate": 0.1111,
+        "success_ci95": [
+          0.0,
+          0.2778
+        ],
+        "collision_rate": 0.8889,
+        "collision_ci95": [
+          0.7222,
+          1.0
+        ],
+        "timeout_rate": 0.0,
+        "mean_progress_m": 19.94,
+        "mean_forward_speed_mps": 2.122,
+        "mean_min_margin_m": 0.003,
+        "mean_shield_intervention_rate": 0.0,
+        "cpu_operator_p50_ms": 0.0,
+        "est_orin_trt_fp16_ms": 0.0,
+        "cpu_total_loop_p50_ms": 48.05,
+        "cpu_total_loop_p95_ms": 49.24,
+        "cpu_total_loop_p99_ms": 51.59
+      },
+      "fast_planner": {
+        "n_episodes": 18,
+        "success_rate": 0.1667,
+        "success_ci95": [
+          0.0,
+          0.3333
+        ],
+        "collision_rate": 0.8333,
+        "collision_ci95": [
+          0.6667,
+          1.0
+        ],
+        "timeout_rate": 0.0,
+        "mean_progress_m": 25.11,
+        "mean_forward_speed_mps": 1.78,
+        "mean_min_margin_m": 0.0086,
+        "mean_shield_intervention_rate": 0.0,
+        "cpu_operator_p50_ms": 0.0,
+        "est_orin_trt_fp16_ms": 0.0,
+        "cpu_total_loop_p50_ms": 35.86,
+        "cpu_total_loop_p95_ms": 36.83,
+        "cpu_total_loop_p99_ms": 37.3
+      },
+      "dob_wind_mppi": {
+        "n_episodes": 18,
+        "success_rate": 0.3889,
+        "success_ci95": [
+          0.1667,
+          0.6111
+        ],
+        "collision_rate": 0.5556,
+        "collision_ci95": [
+          0.3333,
+          0.7778
+        ],
+        "timeout_rate": 0.0556,
+        "mean_progress_m": 32.39,
+        "mean_forward_speed_mps": 1.349,
+        "mean_min_margin_m": 0.0413,
+        "mean_shield_intervention_rate": 0.0044,
+        "cpu_operator_p50_ms": 0.0,
+        "est_orin_trt_fp16_ms": 0.0,
+        "cpu_total_loop_p50_ms": 47.29,
+        "cpu_total_loop_p95_ms": 48.53,
+        "cpu_total_loop_p99_ms": 49.21
+      },
+      "pure_cnn_hybrid": {
+        "n_episodes": 18,
+        "success_rate": 0.3333,
+        "success_ci95": [
+          0.1111,
+          0.5556
+        ],
+        "collision_rate": 0.5556,
+        "collision_ci95": [
+          0.3333,
+          0.7778
+        ],
+        "timeout_rate": 0.1111,
+        "mean_progress_m": 26.61,
+        "mean_forward_speed_mps": 0.912,
+        "mean_min_margin_m": 0.0347,
+        "mean_shield_intervention_rate": 0.0024,
+        "cpu_operator_p50_ms": 29.0,
+        "est_orin_trt_fp16_ms": 4.06,
+        "cpu_total_loop_p50_ms": 86.61,
+        "cpu_total_loop_p95_ms": 104.66,
+        "cpu_total_loop_p99_ms": 116.85
+      },
+      "ag_fno_hybrid_ours": {
+        "n_episodes": 18,
+        "success_rate": 0.4444,
+        "success_ci95": [
+          0.2222,
+          0.6667
+        ],
+        "collision_rate": 0.5556,
+        "collision_ci95": [
+          0.3333,
+          0.7778
+        ],
+        "timeout_rate": 0.0,
+        "mean_progress_m": 32.21,
+        "mean_forward_speed_mps": 1.173,
+        "mean_min_margin_m": 0.0419,
+        "mean_shield_intervention_rate": 0.0015,
+        "cpu_operator_p50_ms": 27.96,
+        "est_orin_trt_fp16_ms": 3.91,
+        "cpu_total_loop_p50_ms": 84.98,
+        "cpu_total_loop_p95_ms": 88.04,
+        "cpu_total_loop_p99_ms": 90.44
+      }
+    }
+  },
+  "elapsed_s": 242.04
+}

@@ -1,0 +1,91 @@
+# =============================================================================
+# Real-Robot Deployment Configuration (Pixhawk STM32H7 + Ubuntu 22.04 ROS 2)
+# =============================================================================
+
+/**:
+  ros__parameters:
+    # -------------------------------------------------------------------------
+    # 1. Experiment & Ablation Mode Selector (for Stage-5 Paired Benchmarks)
+    #   Options:
+    #     - "ag_fno_hybrid_ours"       : Full proposed ProbeFlow + AG-FNO + RS-ACI + Hybrid MPPI-Adjoint + Thin CBF
+    #     - "ag_fno_wide_cbf_ablation" : Ablation using wide CBF (h <= 0.65m) to demonstrate narrow-throat oscillation
+    #     - "pure_cnn_hybrid"          : Matched-budget Pure Local CNN (34.0k) + Hybrid MPPI-Adjoint + Thin CBF
+    #     - "dob_wind_mppi"            : Reactive DOB + Wind-Shifted ESDF + MPPI + Thin CBF
+    #     - "ego_static"               : Purely geometric EGO-style gradient B-spline optimizer on perceived ESDF
+    # -------------------------------------------------------------------------
+    planner_mode: "ag_fno_hybrid_ours"
+
+    # Set `shadow_mode: true` during Phase P2 (runs full perception/operator/conformal logging while pilot flies manually)
+    shadow_mode: false
+
+    # -------------------------------------------------------------------------
+    # 2. PX4 Flight Controller Transport Mode
+    #   - "px4_uxrce" : Native PX4 v1.14/v1.15 uXRCE-DDS (`px4_msgs`, automatic ENU/FLU <-> NED/FRD conversion)
+    #   - "mavros2"   : Standard ROS 2 `mavros` (`nav_msgs/Odometry` + `mavros_msgs/PositionTarget` in ENU)
+    # -------------------------------------------------------------------------
+    bridge_mode: "px4_uxrce"
+    auto_arm_offboard: false   # SAFETY: Always false on real hardware! Pilot flips RC Offboard switch.
+
+    # Topic names (customizable to match FAST-LIO2 / livox_ros_driver2 / PX4 namespace)
+    lidar_topic: "/livox/lidar"                   # sensor_msgs/PointCloud2 (10 Hz, FLU body or ENU world frame)
+    lidar_frame_is_body: true                     # true if /livox/lidar is in body FLU frame; false if already in world ENU
+    odom_topic_mavros: "/Odometry"                # Used when bridge_mode == "mavros2" (or external FAST-LIO2 odom)
+    px4_odom_topic: "/fmu/out/vehicle_odometry"   # Used when bridge_mode == "px4_uxrce"
+    px4_status_topic: "/fmu/out/vehicle_status_v1"
+    px4_offboard_mode_topic: "/fmu/in/offboard_control_mode"
+    px4_trajectory_setpoint_topic: "/fmu/in/trajectory_setpoint"
+    mavros_setpoint_topic: "/mavros/setpoint_raw/local"
+
+    # -------------------------------------------------------------------------
+    # 3. Airframe Physical & Calibrated Aerodynamic Parameters (Updated by P1 Script)
+    # -------------------------------------------------------------------------
+    mass_kg: 1.10
+    r_prot_m: 0.42                 # Outer propeller-guard radius [m]
+    c1_rotor_drag: 0.34            # Linear rotor H-drag coefficient [N / (m/s)]
+    c2_fuselage_drag: 0.048        # Quadratic bluff-body drag 0.5 * rho * Cd * A [N / (m/s)^2]
+    dob_tau_s: 0.18                # Onboard wind disturbance filter time constant [s]
+    imu_roll_bias_rad: 0.0
+    imu_pitch_bias_rad: 0.0
+
+    # LiDAR-to-Body (FLU) extrinsics [x_m, y_m, z_m, roll_rad, pitch_rad, yaw_rad]
+    lidar_extrinsics_flu: [0.06, 0.0, 0.05, 0.0, 0.0, 0.0]
+    lidar_self_filter_radius_m: 0.44
+    lidar_z_band_half_height_m: 0.75
+    lidar_max_range_m: 14.0
+
+    # -------------------------------------------------------------------------
+    # 4. Mission Speed, Altitude, Latency Compensation & Safety Cage (Geofence)
+    # -------------------------------------------------------------------------
+    replan_rate_hz: 10.0
+    safety_loop_rate_hz: 50.0
+    flight_altitude_enu_m: 1.35
+    ref_cruise_speed_mps: 1.80     # Start with 1.3 m/s in P3 initial runs, then step to 2.0-2.4 m/s
+    max_xy_speed_mps: 2.60
+    max_z_speed_mps: 0.80
+    max_xy_accel_mps2: 3.20
+    causal_delay_comp_s: 0.056     # EKF + compute transport forward-prediction horizon (56 ms)
+    goal_reach_radius_m: 0.55
+    align_yaw_to_velocity: false   # Keep fixed forward heading (0 rad) in narrow-gate / corner tests for clean comparison
+
+    # Thin vs Wide CBF Thresholds (h = d_ESDF - r_prot)
+    thin_cbf_activation_h_m: 0.22  # Leaves 1.50 m narrow gate centerline (h ~ 0.33 m) oscillation-free
+    wide_cbf_activation_h_m: 0.65  # Used only when planner_mode == "ag_fno_wide_cbf_ablation"
+    cbf_d_margin_m: 0.055
+    cbf_gamma: 4.2
+
+    # 3D Arena Geofence in World ENU [m] (Adjust to indoor test hall or outdoor corridor!)
+    geofence_x_min_m: -2.0
+    geofence_x_max_m: 48.0
+    geofence_y_min_m: -8.0
+    geofence_y_max_m: 8.0
+    geofence_z_min_m: 0.25
+    geofence_z_max_m: 2.60
+
+    # Watchdog Timeouts [s]
+    lidar_timeout_s: 0.30
+    odom_timeout_s: 0.15
+    planner_timeout_s: 0.35
+
+    # Black-box telemetry output folder
+    log_dir: "~/ijrr_flight_logs"
+    prefer_cuda_fp16: true

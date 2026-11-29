@@ -1,0 +1,18 @@
+{
+  "stage1_gpr_rbf_baseline": {
+    "ahead_speed_mae_mps": 5.8792,
+    "ahead_vector_epe_mps": 6.5497,
+    "ahead_cosine_sim": 0.6455
+  },
+  "stage1_probeflow_verified": {
+    "ahead_speed_mae_mps": 0.7014,
+    "ahead_vector_epe_mps": 0.8986,
+    "ahead_cosine_sim": 0.9724
+  },
+  "stage3_conformal_pid_neurips2023": {
+    "t0_first_exit_violation_rate": 0.1921,
+    "ood_phases_violation_rate": 0.097,
+    "full_stream_260steps_violation_rate": 0.1,
+    "abs_deviation_from_alpha": 0.0
+  }
+}
