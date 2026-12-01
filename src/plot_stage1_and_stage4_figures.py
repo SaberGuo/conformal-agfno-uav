@@ -112,33 +112,29 @@ def make_fig8_stage1_probeflow() -> Path:
     cols = [c for _, _, c in m_order]
     lbls = [l for _, l, _ in m_order]
 
-    # Panel D: Ahead Wind Speed MAE (< 1.2 m/s Gate 1)
+    # Panel D: Ahead Wind Speed MAE
     ax = axes[1, 0]
     v_mae = [s1[k]["ahead_speed_mae_mps"] for k, _, _ in m_order]
     bars = ax.bar(xm, v_mae, width=0.52, color=cols, edgecolor="#222222", lw=0.8)
-    ax.axhline(1.20, color="#b30000", ls="--", lw=1.5, label="Gate-1 Limit (< 1.20 m/s)")
     for r, v in zip(bars, v_mae):
         ax.text(r.get_x() + r.get_width() / 2, v + 0.12, f"{v:.2f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
     ax.set_xticks(xm); ax.set_xticklabels(lbls)
     ax.set_ylim(0.0, max(v_mae) * 1.22)
     ax.set_ylabel("Ahead Blind-Zone Speed MAE (m/s) ↓")
-    ax.set_title("D. Gate-1 Audit: Unseen Ahead Wind Speed MAE")
+    ax.set_title("D. Unseen Ahead Wind Speed MAE (12 Held-Out Scenes)")
     ax.grid(True, axis="y", alpha=0.3)
-    ax.legend(loc="upper right")
 
-    # Panel E: Ahead Wind Direction Cosine Similarity (> 0.82 Gate 1)
+    # Panel E: Ahead Wind Direction Cosine Similarity
     ax = axes[1, 1]
     v_cos = [s1[k]["ahead_direction_cosine_sim"] for k, _, _ in m_order]
     bars = ax.bar(xm, v_cos, width=0.52, color=cols, edgecolor="#222222", lw=0.8)
-    ax.axhline(0.82, color="#b30000", ls="--", lw=1.5, label="Gate-1 Limit (> 0.82)")
     for r, v in zip(bars, v_cos):
         ax.text(r.get_x() + r.get_width() / 2, max(v, 0.0) + 0.02, f"{v:.3f}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
     ax.set_xticks(xm); ax.set_xticklabels(lbls)
     ax.set_ylim(min(0.0, min(v_cos) - 0.1), 1.12)
     ax.set_ylabel("Ahead Wind Direction Cosine Sim ↑")
-    ax.set_title("E. Gate-1 Audit: Unseen Ahead Wind Direction Cosine")
+    ax.set_title("E. Unseen Ahead Wind Direction Cosine Similarity")
     ax.grid(True, axis="y", alpha=0.3)
-    ax.legend(loc="lower right")
 
     # Panel F: Ahead 2D Vector End-Point Error (EPE, m/s)
     ax = axes[1, 2]
@@ -159,8 +155,7 @@ def make_fig8_stage1_probeflow() -> Path:
 
 
 def make_fig9_stage4_longrange_46m() -> Path:
-    js = json.loads((RES_DIR / "stage1_and_stage4_summary.json").read_text())
-    s4 = js["stage4_gate4_46m_longrange_sitl"]
+    b5 = json.loads((RES_DIR / "ijrr_review_ablations.json").read_text())["block5_expanded_36ep_paired_forest_causal_dobs"]
     tr = np.load(RES_DIR / "stage4_longrange_46m_trajs.npz")
 
     fig, axes = plt.subplots(2, 2, figsize=(18.2, 9.6), constrained_layout=True)
@@ -169,14 +164,14 @@ def make_fig9_stage4_longrange_46m() -> Path:
         ("ego_planner", "#e41a1c", "--", 1.6, "EGO-Planner (Static ESDF B-Spline)"),
         ("fast_planner", "#984ea3", "-.", 1.6, "FAST-Planner (Kinodynamic Primitives)"),
         ("dob_wind_mppi", "#ff7f00", ":", 1.8, "Reactive DOB + Wind-ESDF + MPPI"),
-        ("pure_cnn_hybrid", "#377eb8", "--", 1.8, "Pure CNN + ProbeWind + Hybrid"),
-        ("ag_fno_hybrid_ours", "#1b9e77", "-", 2.6, "AG-FNO + ProbeWind + RS-ACI + Hybrid [Ours]"),
+        ("pure_cnn_hybrid", "#377eb8", "--", 1.8, "Pure CNN + ProbeFlow + Hybrid"),
+        ("ag_fno_hybrid_ours", "#1b9e77", "-", 2.6, "AG-FNO + ProbeFlow + RS-ACI + Hybrid [Ours]"),
     ]
 
     # Panels A & B: 46.5m Trajectories on g31_dense60 and g31_dense100
     for col_i, (tier, title) in enumerate([
-        ("dense60", "A. 46.5 m Certified Arena g31_dense60 (60 3D Pillars/Columns + Non-Uniform LBM Wind)"),
-        ("dense100", "B. 46.5 m Certified Arena g31_dense100 (100 3D Pillars/Columns + Streaming 10 Hz Livox)"),
+        ("dense60", "A. 46.5 m Corridor g31_dense60 (60 3D Trunks + Non-Uniform LBM Wind)"),
+        ("dense100", "B. 46.5 m Corridor g31_dense100 (100 3D Trunks + Streaming 10 Hz Livox)"),
     ]):
         ax = axes[0, col_i]
         xs, ys, occ, w = tr[f"{tier}_xs"], tr[f"{tier}_ys"], tr[f"{tier}_occ"], tr[f"{tier}_wind"]
@@ -207,63 +202,81 @@ def make_fig9_stage4_longrange_46m() -> Path:
         if col_i == 0:
             ax.legend(loc="lower left", fontsize=7.4, framealpha=0.93)
 
-    # Panel C: Paired Multi-Tier Success Rate (%) & Collision Rate (%) across dense60 / dense80 / dense100
+    # Panel C: Paired 36-Episode Tier Success Rate (%) across dense60 / dense80 / dense100 (Causal d_obs)
     ax = axes[1, 0]
-    tiers = [("dense60", "g31_dense60\n(60 Solids / 46.5m)"), ("dense80", "g31_dense80\n(80 Solids / 46.5m)"), ("dense100", "g31_dense100\n(100 Solids / 46.5m)")]
+    tiers = [
+        ("dense60", "dense60 (N=12)\n(60 Trunks / 46.5m)"),
+        ("dense80", "dense80 (N=12)\n(80 Trunks / 46.5m)"),
+        ("dense100", "dense100 (N=12)\n(100 Trunks / 46.5m)"),
+    ]
     m_bars = [
         ("ego_planner", "EGO-Planner", "#e41a1c"),
         ("fast_planner", "FAST-Planner", "#984ea3"),
-        ("dob_wind_mppi", "DOB+Wind-ESDF", "#ff7f00"),
-        ("pure_cnn_hybrid", "Pure CNN", "#377eb8"),
-        ("ag_fno_hybrid_ours", "AG-FNO (Ours)", "#1b9e77"),
+        ("dob_wind_mppi", "DOB+MPPI", "#ff7f00"),
+        ("pure_cnn_hybrid_rs_aci", "Pure CNN+Hybrid", "#377eb8"),
+        ("ag_fno_mppi", "AG-FNO+MPPI", "#66c2a4"),
+        ("ag_fno_hybrid_ours", "AG-FNO+Hybrid (Ours)", "#1b9e77"),
     ]
     xt = np.arange(len(tiers))
-    wb = 0.15
+    wb = 0.13
     for idx_m, (mk, mlbl, mcol) in enumerate(m_bars):
-        sv = [100.0 * s4["by_density_tier"][tk][mk]["success_rate"] for tk, _ in tiers]
-        ax.bar(xt + (idx_m - 2.0) * wb, sv, wb, color=mcol, label=mlbl, edgecolor="#222222", lw=0.5)
+        sv = [100.0 * b5["methods"][mk]["by_tier"][tk]["succ_rate"] for tk, _ in tiers]
+        ax.bar(xt + (idx_m - 2.5) * wb, sv, wb, color=mcol, label=mlbl, edgecolor="#222222", lw=0.5)
     ax.set_xticks(xt)
     ax.set_xticklabels([tl for _, tl in tiers])
-    ax.set_ylim(0.0, 112.0)
-    ax.set_ylabel("46.5 m Closed-Loop Success Rate (%) ↑")
-    ax.set_title("C. Long-Range Success Rate Across 60 / 80 / 100-Obstacle Density Tiers")
+    ax.set_ylim(0.0, 75.0)
+    ax.set_ylabel("Paired Tier Success Rate (%) [N=12/Tier] ↑")
+    ax.set_title("C. Paired 36-Episode Tier Survival Under Causal Perceived d_obs Feedback")
     ax.grid(True, axis="y", alpha=0.3)
-    ax.legend(loc="upper right", fontsize=7.8, ncol=2)
+    ax.legend(loc="upper right", fontsize=7.5, ncol=2)
 
-    # Panel D: Agility-Safety Pareto Frontier (Mean Forward Speed vs Overall 46.5m Success Rate + 95% CI)
+    # Panel D: Overall 36-Episode Progress vs Success Rate (with World-Clustered 95% Bootstrap CIs)
     ax = axes[1, 1]
-    ov = s4["overall_paired_46m"]
-    markers = {"ego_planner": "s", "fast_planner": "^", "dob_wind_mppi": "D", "pure_cnn_hybrid": "o", "ag_fno_hybrid_ours": "*"}
+    markers = {
+        "ego_planner": "s",
+        "fast_planner": "^",
+        "dob_wind_mppi": "D",
+        "pure_cnn_hybrid_rs_aci": "o",
+        "ag_fno_mppi": "P",
+        "ag_fno_hybrid_ours": "*",
+    }
+    offsets = {
+        "ego_planner": (8, -6),
+        "fast_planner": (8, -8),
+        "dob_wind_mppi": (-10, 8),
+        "pure_cnn_hybrid_rs_aci": (8, 8),
+        "ag_fno_mppi": (-10, -16),
+        "ag_fno_hybrid_ours": (-10, 10),
+    }
     for mk, mlbl, mcol in m_bars:
-        st = ov[mk]
-        spd = st["mean_forward_speed_mps"]
-        sr = 100.0 * st["success_rate"]
-        ci_lo, ci_hi = 100.0 * st["success_ci95"][0], 100.0 * st["success_ci95"][1]
-        cr = 100.0 * st["collision_rate"]
-        sz = 230 if mk == "ag_fno_hybrid_ours" else 115
+        st = b5["methods"][mk]
+        prog = st["mean_progress_m"]
+        sr = 100.0 * st["succ_rate"]
+        ci_lo, ci_hi = 100.0 * st["world_cluster_ci95"][0], 100.0 * st["world_cluster_ci95"][1]
+        d100 = 100.0 * st["by_tier"]["dense100"]["succ_rate"]
         ax.errorbar(
-            [spd], [sr],
+            [prog], [sr],
             yerr=[[max(0.0, sr - ci_lo)], [max(0.0, ci_hi - sr)]],
             fmt=markers[mk], color=mcol, markersize=11 if mk == "ag_fno_hybrid_ours" else 8,
-            capsize=4, lw=1.5, label=f"{mlbl} (Coll={cr:.1f}%)", zorder=8,
+            capsize=4, lw=1.5, label=f"{mlbl} (dense100={d100:.1f}%)", zorder=8,
         )
-        is_ours = (mk == "ag_fno_hybrid_ours")
+        dx_o, dy_o = offsets[mk]
         ax.annotate(
-            f"{mlbl}\n({sr:.1f}%, {spd:.2f} m/s)",
-            (spd, sr),
+            f"{mlbl}\n({st['succ_count']}/36, {prog:.1f}m)",
+            (prog, sr),
             textcoords="offset points",
-            xytext=(-12, 12) if is_ours else (8, -8),
-            ha="right" if is_ours else "left",
-            fontsize=8.0,
-            fontweight="bold" if is_ours else "normal",
+            xytext=(dx_o, dy_o),
+            ha="right" if dx_o < 0 else "left",
+            fontsize=7.6,
+            fontweight="bold" if mk == "ag_fno_hybrid_ours" else "normal",
         )
-    ax.set_xlabel("Mean Forward Transit Speed v_x across 46.5m Corridor (m/s) →")
-    ax.set_ylabel("Paired 9-World Success Rate (%) [±95% Bootstrap CI] ↑")
-    ax.set_ylim(0.0, 82.0)
-    ax.set_xlim(0.75, 2.48)
-    ax.set_title("D. Gate-4 Agility–Safety Pareto Frontier (Streaming 10Hz Livox + LBM Wind)")
+    ax.set_xlabel("Mean Forward Progress Across 46.5 m Corridor (m) →")
+    ax.set_ylabel("Overall 36-Episode Success (%) [World 95% CI] ↑")
+    ax.set_ylim(0.0, 68.0)
+    ax.set_xlim(19.5, 34.5)
+    ax.set_title("D. 36-Episode Completion & World-Clustered 95% CIs (Table 8)")
     ax.grid(True, alpha=0.3)
-    ax.legend(loc="upper right", fontsize=7.6, framealpha=0.92)
+    ax.legend(loc="lower right", fontsize=7.3, framealpha=0.92)
 
     out_path = FIG_DIR / "fig9_stage4_longrange_46m_livox_sitl.png"
     fig.savefig(out_path, bbox_inches="tight")

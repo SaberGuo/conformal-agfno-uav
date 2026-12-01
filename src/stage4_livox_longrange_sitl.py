@@ -39,11 +39,7 @@ from stage3_conformal_and_planners import (
     sample_field_and_grad,
 )
 
-import os
-
-TRO_WORLDS_DIR = Path(
-    os.environ.get("AGFNO_WORLDS_DIR", str(Path(__file__).resolve().parents[1] / "gazebo_sitl" / "worlds"))
-)
+TRO_WORLDS_DIR = Path("/Users/xiaoguo/research/quadrotor_tro_longrange_dense_20261125/test_worlds")
 
 
 # ---------------------------------------------------------------------------
@@ -672,7 +668,7 @@ def run_stage4_longrange_episode(
     probe_buf = TrajectoryWindProbeBuffer(window_s=9.0, min_sample_dt=0.06)
 
     cal = None
-    if rs_cal_template is not None and method == "ag_fno_hybrid_ours":
+    if rs_cal_template is not None and method in ("ag_fno_hybrid_ours", "ag_fno_mppi", "pure_cnn_hybrid_rs_aci"):
         cal = RegimeStratifiedConformalCalibrator(
             q0_buckets=dict(rs_cal_template.q0_buckets),
             target_alpha=rs_cal_template.alpha,
@@ -683,8 +679,8 @@ def run_stage4_longrange_episode(
 
     ego_pl = EGOPlannerBaseline(horizon_steps=14) if method == "ego_planner" else None
     fast_pl = FASTPlannerBaseline() if method == "fast_planner" else None
-    dob_mppi = MultiStepMPPIPlanner(horizon_steps=14, n_samples=140, temperature=0.24, noise_std=0.72) if method == "dob_wind_mppi" else None
-    hyb_pl = HybridMPPIAdjointPlanner(horizon_steps=14, n_samples=140, polish_iters=2) if method in ("pure_cnn_hybrid", "ag_fno_hybrid_ours") else None
+    dob_mppi = MultiStepMPPIPlanner(horizon_steps=14, n_samples=140, temperature=0.24, noise_std=0.72) if method in ("dob_wind_mppi", "ag_fno_mppi") else None
+    hyb_pl = HybridMPPIAdjointPlanner(horizon_steps=14, n_samples=140, polish_iters=2) if method in ("pure_cnn_hybrid", "pure_cnn_hybrid_rs_aci", "ag_fno_hybrid_ours") else None
 
     # Causal 36 ms (2-step) odometry queue & 20 ms (1-step) RPC command queue
     odom_queue: deque[tuple[np.ndarray, np.ndarray]] = deque(maxlen=3)
@@ -695,6 +691,8 @@ def run_stage4_longrange_episode(
 
     pending_cal: list[tuple[int, float]] = []
     esdf_true_hist: list[float] = []
+    pos_meas_hist: list[np.ndarray] = []
+    feedback_disc_abs: list[float] = []
     traj_xy: list[np.ndarray] = []
     replan_latencies_ms: list[float] = []
     operator_latencies_ms: list[float] = []
@@ -736,6 +734,7 @@ def run_stage4_longrange_episode(
             to_g = wp_end - pos_true
             sp_g = float(np.linalg.norm(to_g))
             u_end = to_g * (min(2.8, 2.0 * sp_g) / max(sp_g, 1e-6))
+            pos_meas_hist.append(pos_true.copy())
             s, gust_ou, w_dob_b = step_closed_loop_control(
                 s, u_end[None, :], dob, global_world, gust_ou, rng, z_ref=1.5
             )
@@ -747,6 +746,7 @@ def run_stage4_longrange_episode(
         vel_noisy = vel_true + rng.normal(0.0, 0.040, size=2)
         odom_queue.append((pos_noisy, vel_noisy))
         pos_meas, vel_meas = odom_queue[0]
+        pos_meas_hist.append(pos_meas.copy())
 
         # Standard EKF/IMU causal delay forward-prediction (`36ms` odom + `20ms` RPC = `56ms`)
         pos_pred = pos_meas + 0.056 * vel_meas
@@ -758,10 +758,14 @@ def run_stage4_longrange_episode(
         if k % 5 == 0:
             mapper.scan_10hz(pos_true, rng)
 
-        # Online ACI residual update on true realized 0.80 s window
-        if cal is not None and pending_cal and (k - pending_cal[0][0]) >= 40:
+        # Online ACI residual update strictly from causal perceived LiDAR ESDF d_obs on traversed path
+        if cal is not None and local_w_latest is not None and pending_cal and (k - pending_cal[0][0]) >= 40:
             st0, c_pred0 = pending_cal.pop(0)
-            cal.update_online(min(esdf_true_hist[st0 : k + 1]), c_pred0)
+            seg_pts = np.asarray(pos_meas_hist[st0 : k + 1], dtype=np.float64)
+            dmin_obs = float(np.min(local_w_latest.query_esdf(seg_pts)))
+            dmin_true = float(min(esdf_true_hist[st0 : k + 1]))
+            feedback_disc_abs.append(abs(dmin_obs - dmin_true))
+            cal.update_online(dmin_obs, c_pred0)
 
         # Replan at `8.33 Hz` (`every 6` steps = `0.12 s`) with 20 ms RPC actuation delay
         if k % 6 == 0:
@@ -790,20 +794,22 @@ def run_stage4_longrange_episode(
                 assert dob_mppi is not None
                 rb, vd = build_basis_risk_fields(local_w, "dob_wind_esdf", vel_meas, w_dob_est)
                 u_plan_next, _ = dob_mppi.plan(pos_pred, vel_meas, cmd_delayed, rb, vd, geo_l, local_w, rng)
-            elif method == "pure_cnn_hybrid":
+            elif method in ("pure_cnn_hybrid", "pure_cnn_hybrid_rs_aci"):
                 assert hyb_pl is not None and cnn_model is not None
                 t_op0 = time.perf_counter()
                 w_eff = 0.55 * w_amb_est + 0.45 * w_dob_est
                 st_t = precompute_static_operator_tensors(local_w)
                 rb, vd = build_basis_risk_fields(
-                    local_w, "pure_cnn", vel_meas, w_dob_est, ag_model=cnn_model, w_probe_override=w_eff, static_tensors=st_t, mean_q15_blend=0.0
+                    local_w, "pure_cnn", vel_meas, w_dob_est, ag_model=cnn_model, calibrator=cal, w_probe_override=w_eff, static_tensors=st_t, mean_q15_blend=0.0, use_steady_v0=(method == "pure_cnn_hybrid_rs_aci")
                 )
-                vd = np.zeros_like(vd)
+                vd = 0.30 * compute_upwind_exposure_shear_drift(local_w, w_amb_est, w_dob_est) if method == "pure_cnn_hybrid_rs_aci" else np.zeros_like(vd)
                 rb = rb - 0.05 * unk_l[None]
                 operator_latencies_ms.append((time.perf_counter() - t_op0) * 1000.0)
-                u_plan_next, _ = hyb_pl.plan(pos_pred, vel_meas, cmd_delayed, rb, vd, geo_l, local_w, rng)
-            elif method == "ag_fno_hybrid_ours":
-                assert hyb_pl is not None and ag_model is not None
+                u_plan_next, pred_q_win = hyb_pl.plan(pos_pred, vel_meas, cmd_delayed, rb, vd, geo_l, local_w, rng)
+                if cal is not None and float(local_w.query_esdf(pos_pred[None])[0]) <= 1.75:
+                    pending_cal.append((k, pred_q_win))
+            elif method in ("ag_fno_hybrid_ours", "ag_fno_mppi"):
+                assert ag_model is not None
                 t_op0 = time.perf_counter()
                 w_eff = 0.55 * w_amb_est + 0.45 * w_dob_est
                 st_t = precompute_static_operator_tensors(local_w)
@@ -813,7 +819,12 @@ def run_stage4_longrange_episode(
                 vd = 0.30 * compute_upwind_exposure_shear_drift(local_w, w_amb_est, w_dob_est)
                 rb = rb - 0.05 * unk_l[None]
                 operator_latencies_ms.append((time.perf_counter() - t_op0) * 1000.0)
-                u_plan_next, pred_q_win = hyb_pl.plan(pos_pred, vel_meas, cmd_delayed, rb, vd, geo_l, local_w, rng)
+                if method == "ag_fno_mppi":
+                    assert dob_mppi is not None
+                    u_plan_next, pred_q_win = dob_mppi.plan(pos_pred, vel_meas, cmd_delayed, rb, vd, geo_l, local_w, rng)
+                else:
+                    assert hyb_pl is not None
+                    u_plan_next, pred_q_win = hyb_pl.plan(pos_pred, vel_meas, cmd_delayed, rb, vd, geo_l, local_w, rng)
                 if cal is not None and float(local_w.query_esdf(pos_pred[None])[0]) <= 1.75:
                     pending_cal.append((k, pred_q_win))
             else:
@@ -826,7 +837,7 @@ def run_stage4_longrange_episode(
         cmd_delayed = u_plan_next.copy()
 
         # Independent 50 Hz thin-boundary-layer CBF shield on delay-compensated perceived ESDF
-        if method in ("dob_wind_mppi", "pure_cnn_hybrid", "ag_fno_hybrid_ours") and local_w_latest is not None:
+        if method in ("dob_wind_mppi", "pure_cnn_hybrid", "pure_cnn_hybrid_rs_aci", "ag_fno_mppi", "ag_fno_hybrid_ours") and local_w_latest is not None:
             u_exec, intervened = apply_cbf_safety_shield(local_w_latest, pos_pred, u_exec, d_margin=0.055, gamma_cbf=4.2)
             if intervened:
                 shield_hits += 1
@@ -860,6 +871,7 @@ def run_stage4_longrange_episode(
         "latency_p50_ms": round(float(np.percentile(lats, 50)), 2),
         "latency_p95_ms": round(float(np.percentile(lats, 95)), 2),
         "latency_p99_ms": round(float(np.percentile(lats, 99)), 2),
+        "obs_vs_true_dmin_mae_m": round(float(np.mean(feedback_disc_abs)), 4) if feedback_disc_abs else 0.0,
         "traj_xy": traj_arr,
         "traj_esdf": esdf_arr,
     }

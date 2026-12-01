@@ -89,12 +89,14 @@ class RegimeStratifiedConformalCalibrator:
         gamma_lr: float = 0.06,
         q_min: float = -0.12,
         q_max: float = 0.75,
+        enable_throat_cap: bool = True,
     ):
         self.q0_buckets = q0_buckets or {0: 0.04, 1: 0.02, 2: 0.06, 3: 0.03}
         self.alpha = target_alpha
         self.gamma = gamma_lr
         self.q_min = q_min
         self.q_max = q_max
+        self.enable_throat_cap = enable_throat_cap
         self.q_aci = 0.0
         self.errors: list[int] = []
 
@@ -157,10 +159,12 @@ class RegimeStratifiedConformalCalibrator:
     def calibrate_field(
         self, raw_field: np.ndarray, esdf_grid: np.ndarray, kappa_grid: np.ndarray, wind_speed: float
     ) -> np.ndarray:
-        """Apply `q0(c) + q_aci` in open/wake shear zones while preserving speed-gated passability
-        along narrow geometric medial ridges (`kappa_grid >= 0.28`) when `raw_field > R_PROT + 0.04`.
+        """Apply `q0(c) + q_aci` in open/wake shear zones while optionally applying throat passability
+        cap along narrow geometric medial ridges (`enable_throat_cap=True`).
         """
         q_tot = np.clip(self.q0_map(kappa_grid, wind_speed) + self.q_aci, self.q_min, self.q_max)
+        if not self.enable_throat_cap:
+            return np.minimum(esdf_grid, raw_field - q_tot)
         avail_pred_margin = np.maximum(0.0, raw_field - (R_PROT + 0.04))
         w_ap = 1.0 / (1.0 + np.exp(-14.0 * (kappa_grid - 0.22)))
         q_pos = (1.0 - w_ap) * q_tot + w_ap * np.minimum(q_tot, 0.20 * avail_pred_margin)
@@ -892,7 +896,7 @@ def run_stage3_closed_loop_episode(
     seed: int = 700,
     geodesic_cache: np.ndarray | None = None,
 ) -> dict:
-    assert planner_type in ("mppi", "nmpc")
+    assert planner_type in ("mppi", "nmpc", "hybrid")
     rng = np.random.default_rng(seed)
     dt_ctrl = SPEC["control_dt_s"]
     n_total = round(max_time_s / dt_ctrl)
@@ -912,10 +916,11 @@ def run_stage3_closed_loop_episode(
             gamma_lr=calibrator_template.gamma,
             q_min=calibrator_template.q_min,
             q_max=calibrator_template.q_max,
+            enable_throat_cap=calibrator_template.enable_throat_cap,
         )
 
-    planner_mppi = MultiStepMPPIPlanner(horizon_steps=14, n_samples=260) if planner_type == "mppi" else None
-    planner_nmpc = MultiStepGradientNMPCPlanner(horizon_steps=14, opt_iters=10) if planner_type == "nmpc" else None
+    planner_mppi = MultiStepMPPIPlanner(horizon_steps=14, n_samples=260) if planner_type in ("mppi", "hybrid") else None
+    planner_nmpc = MultiStepGradientNMPCPlanner(horizon_steps=14, opt_iters=(4 if planner_type == "hybrid" else 10)) if planner_type in ("nmpc", "hybrid") else None
     static_tensors = precompute_static_operator_tensors(world) if risk_source in ("ag_fno", "pure_cnn") else None
 
     w_probe = world.w_inf * rng.uniform(0.84, 1.12) + rng.normal(0.0, 0.5, size=2)
@@ -988,10 +993,50 @@ def run_stage3_closed_loop_episode(
                 u_plan_raw, pred_cal_q = planner_mppi.plan(
                     pos_xy, vel_xy, v_cmd[0], r_basis, v_drift_grid, geo_field, world, rng
                 )
-            else:
+            elif planner_type == "nmpc":
                 assert planner_nmpc is not None
                 u_plan_raw, pred_cal_q = planner_nmpc.plan(
                     pos_xy, vel_xy, v_cmd[0], r_basis, v_drift_grid, geo_field, world
+                )
+            else:  # "hybrid": MPPI global homotopy selection + 4-step damped adjoint subgradient polishing
+                assert planner_mppi is not None
+                _, _ = planner_mppi.plan(
+                    pos_xy, vel_xy, v_cmd[0], r_basis, v_drift_grid, geo_field, world, rng
+                )
+                u_pol = planner_mppi.u_mean.copy()
+                c0_h, _, _ = multistep_trajectory_cost_and_grad(
+                    u_pol[None], pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0], compute_grad=False
+                )
+                best_cost_h = float(c0_h[0])
+                best_u_h = u_pol.copy()
+                vel_mh = np.zeros_like(u_pol)
+                for it_h in range(4):
+                    cost_h, grad_h, _ = multistep_trajectory_cost_and_grad(
+                        u_pol, pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0], compute_grad=True
+                    )
+                    assert grad_h is not None
+                    if float(cost_h) <= best_cost_h:
+                        best_cost_h = float(cost_h)
+                        best_u_h = u_pol.copy()
+                    else:
+                        u_pol = 0.5 * (u_pol + best_u_h)
+                        vel_mh *= 0.25
+                    gn_h = float(np.linalg.norm(grad_h))
+                    if gn_h < 1e-4:
+                        break
+                    vel_mh = 0.35 * vel_mh - 0.045 * (grad_h * min(1.0, 3.5 / gn_h))
+                    u_pol = u_pol + vel_mh
+                    sp_h2 = np.linalg.norm(u_pol, axis=-1, keepdims=True)
+                    u_pol = np.where(sp_h2 > world.ref_speed, u_pol * (world.ref_speed / np.maximum(sp_h2, 1e-8)), u_pol)
+                cf_h, _, _ = multistep_trajectory_cost_and_grad(
+                    u_pol[None], pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0], compute_grad=False
+                )
+                if float(cf_h[0]) < best_cost_h:
+                    best_u_h = u_pol.copy()
+                planner_mppi.u_mean = best_u_h.copy()
+                u_plan_raw = best_u_h[0].copy()
+                pred_cal_q = _committed_horizon_min_q(
+                    best_u_h, pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0]
                 )
 
             if cal is not None and d_true <= 1.75:

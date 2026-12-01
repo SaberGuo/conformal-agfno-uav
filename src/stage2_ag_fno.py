@@ -172,6 +172,9 @@ class Stage2AeroOperatorNet:
         modes_y: int = 6,
         modes_x: int = 8,
         seed: int = 0,
+        enable_spectral_mask: bool = True,
+        enable_aperture_gate: bool | None = None,
+        enable_se2_incidence: bool | None = None,
     ):
         assert arch in ("pure_cnn", "vanilla_fno", "additive_fno", "ag_fno")
         self.arch = arch
@@ -207,8 +210,9 @@ class Stage2AeroOperatorNet:
         self.use_local = arch in ("pure_cnn", "additive_fno", "ag_fno")
         self.use_spectral = arch in ("vanilla_fno", "additive_fno", "ag_fno")
         self.use_bottleneck = arch == "ag_fno"
-        self.use_aperture_gate = arch == "ag_fno"
-        self.use_se2_incidence = arch == "ag_fno"
+        self.use_spectral_mask = (arch == "ag_fno") and enable_spectral_mask
+        self.use_aperture_gate = (arch == "ag_fno") if enable_aperture_gate is None else enable_aperture_gate
+        self.use_se2_incidence = (arch == "ag_fno") if enable_se2_incidence is None else enable_se2_incidence
         self.use_bounded_erosion = False  # Avoid double-quantile/softplus downward ratchet; clip <= esdf at inference!
 
         eff_cin = c_in + 3 if self.use_se2_incidence else c_in
@@ -281,8 +285,9 @@ class Stage2AeroOperatorNet:
             if self.use_local:
                 u_sum = u_sum + _conv2d_3x3_forward(h_in, p[f"conv_{l}"])
             if self.use_spectral:
-                if self.use_aperture_gate:
-                    h_masked = h_in * free_mask[:, None, :, :]
+                if self.use_bottleneck:
+                    spec_mask = free_mask[:, None, :, :] if self.use_spectral_mask else np.ones_like(free_mask[:, None, :, :])
+                    h_masked = h_in * spec_mask
                     h_sp_low = np.einsum("bchw,sc->bshw", h_masked, p[f"sp_down_{l}"], optimize=True)
                     if self.pad_spectral > 0:
                         ps = self.pad_spectral
@@ -292,14 +297,18 @@ class Stage2AeroOperatorNet:
                     else:
                         y_sp_low, x_ft = _spectral2d_forward(h_sp_low, p[f"spec_re_{l}"], p[f"spec_im_{l}"])
                     y_sp_raw = np.einsum("bshw,os->bohw", y_sp_low, p[f"sp_up_{l}"], optimize=True)
-                    g_logit = (
-                        p[f"gate_a_{l}"][None, :, None, None]
-                        + p[f"gate_b_{l}"][None, :, None, None] * kappa_ridge[:, None, :, :]
-                        + p[f"gate_c_{l}"][None, :, None, None] * esdf_cl[:, None, :, :]
-                    )
-                    g_sig = _sigmoid(g_logit)
-                    g_eff = g_sig * free_mask[:, None, :, :]
+                    if self.use_aperture_gate:
+                        g_logit = (
+                            p[f"gate_a_{l}"][None, :, None, None]
+                            + p[f"gate_b_{l}"][None, :, None, None] * kappa_ridge[:, None, :, :]
+                            + p[f"gate_c_{l}"][None, :, None, None] * esdf_cl[:, None, :, :]
+                        )
+                        g_sig = _sigmoid(g_logit)
+                    else:
+                        g_sig = np.ones((h_in.shape[0], self.w, h_in.shape[2], h_in.shape[3]), dtype=np.float64)
+                    g_eff = g_sig * spec_mask
                     u_sum = u_sum + g_eff * y_sp_raw
+                    cache[f"spec_mask_{l}"] = spec_mask
                     cache[f"h_masked_{l}"] = h_masked
                     cache[f"x_ft_{l}"] = x_ft
                     cache[f"y_sp_low_{l}"] = y_sp_low
@@ -388,18 +397,20 @@ class Stage2AeroOperatorNet:
                 dh_block = dh_block + dh_loc
 
             if self.use_spectral:
-                if self.use_aperture_gate:
+                if self.use_bottleneck:
+                    spec_mask = cache[f"spec_mask_{l}"]
                     g_eff = cache[f"g_eff_{l}"]
                     g_sig = cache[f"g_sig_{l}"]
                     y_sp_raw = cache[f"y_sp_raw_{l}"]
                     y_sp_low = cache[f"y_sp_low_{l}"]
                     h_masked = cache[f"h_masked_{l}"]
 
-                    dg_eff = du * y_sp_raw
-                    dg_logit = dg_eff * free_mask[:, None, :, :] * g_sig * (1.0 - g_sig)
-                    grads[f"gate_a_{l}"] = np.sum(dg_logit, axis=(0, 2, 3))
-                    grads[f"gate_b_{l}"] = np.sum(dg_logit * kappa[:, None, :, :], axis=(0, 2, 3))
-                    grads[f"gate_c_{l}"] = np.sum(dg_logit * esdf_cl[:, None, :, :], axis=(0, 2, 3))
+                    if self.use_aperture_gate:
+                        dg_eff = du * y_sp_raw
+                        dg_logit = dg_eff * spec_mask * g_sig * (1.0 - g_sig)
+                        grads[f"gate_a_{l}"] = np.sum(dg_logit, axis=(0, 2, 3))
+                        grads[f"gate_b_{l}"] = np.sum(dg_logit * kappa[:, None, :, :], axis=(0, 2, 3))
+                        grads[f"gate_c_{l}"] = np.sum(dg_logit * esdf_cl[:, None, :, :], axis=(0, 2, 3))
 
                     dy_sp_raw = du * g_eff
                     grads[f"sp_up_{l}"] = np.einsum("bohw,bshw->os", dy_sp_raw, y_sp_low, optimize=True)
@@ -410,7 +421,7 @@ class Stage2AeroOperatorNet:
                     )
                     grads[f"sp_down_{l}"] = np.einsum("bshw,bchw->sc", dh_sp_low, h_masked, optimize=True)
                     dh_masked = np.einsum("bshw,sc->bchw", dh_sp_low, p[f"sp_down_{l}"], optimize=True)
-                    dh_block = dh_block + dh_masked * free_mask[:, None, :, :]
+                    dh_block = dh_block + dh_masked * spec_mask
                 else:
                     dh_sp, grads[f"spec_re_{l}"], grads[f"spec_im_{l}"] = _spectral2d_backward(
                         du, cache[f"x_ft_{l}"], p[f"spec_re_{l}"], p[f"spec_im_{l}"]

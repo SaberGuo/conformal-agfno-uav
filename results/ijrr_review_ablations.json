@@ -1,0 +1,1449 @@
+{
+  "block1_conformal_unclipped_and_L8_streams": {
+    "calibration_bucket_counts_Nc": {
+      "0": 16164,
+      "1": 4122,
+      "2": 4782,
+      "3": 2220
+    },
+    "total_calibration_cells": 27288,
+    "q0_unclipped_m": {
+      "0": 0.2275,
+      "1": 0.2545,
+      "2": 0.0941,
+      "3": 0.5474
+    },
+    "unclipped_cal_residual_min_max_m": [
+      -0.548,
+      1.8974
+    ],
+    "max_abs_stream_residual_m": 0.9571,
+    "physical_1lipschitz_bounds_m": {
+      "B_minus": 1.8,
+      "B_plus": 2.94142135623731,
+      "clipping_rate": 0.0,
+      "projection_rail_hits": 0
+    },
+    "lag_L_steps": 8,
+    "gamma_lr": 0.12,
+    "T_steps": 400,
+    "delta_Q_1lipschitz_m": 6.2747,
+    "prop2_exact_1lipschitz_bound_T400": 0.1487,
+    "prop2_tight_kinematic_bound_T400": 0.077,
+    "eight_streams_overall_miscoverage_mean_std": {
+      "raw": [
+        0.2706,
+        0.0106
+      ],
+      "split": [
+        0.0772,
+        0.0103
+      ],
+      "online_aci": [
+        0.1038,
+        0.0022
+      ],
+      "rs_aci_uncapped": [
+        0.1016,
+        0.0037
+      ]
+    },
+    "pre_feedback_first_L_steps_miscoverage_mean": {
+      "raw": 0.2969,
+      "split": 0.0625,
+      "online_aci": 0.2969,
+      "rs_aci_uncapped": 0.0625
+    },
+    "rs_aci_worst_50step_rolling_miscoverage_mean": 0.185
+  },
+  "block6_probeflow_identifiability_and_conv_baseline": {
+    "regime1_exposed_history_25pct": {
+      "probeflow_ours": {
+        "speed_mae_mps": 0.7491,
+        "vec_epe_mps": 1.1083,
+        "p95_worst_epe_mps": 3.0515,
+        "cos_sim": 0.9236
+      },
+      "conv_flow_unet": {
+        "speed_mae_mps": 0.6337,
+        "vec_epe_mps": 0.8275,
+        "p95_worst_epe_mps": 2.2435,
+        "cos_sim": 0.97
+      }
+    },
+    "regime2_opposite_boundary_wind_identifiable": {
+      "probeflow_ours": {
+        "speed_mae_mps": 1.2494,
+        "vec_epe_mps": 1.4334,
+        "p95_worst_epe_mps": 3.1473,
+        "cos_sim": 0.9878
+      },
+      "conv_flow_unet": {
+        "speed_mae_mps": 3.0011,
+        "vec_epe_mps": 5.5481,
+        "p95_worst_epe_mps": 10.5032,
+        "cos_sim": 0.7763
+      }
+    },
+    "regime3_100pct_sheltered_unidentifiable": {
+      "probeflow_ours": {
+        "speed_mae_mps": 5.7287,
+        "vec_epe_mps": 8.0729,
+        "p95_worst_epe_mps": 11.7396,
+        "cos_sim": -0.5784
+      },
+      "conv_flow_unet": {
+        "speed_mae_mps": 5.2362,
+        "vec_epe_mps": 8.3966,
+        "p95_worst_epe_mps": 10.4821,
+        "cos_sim": -0.3419
+      }
+    },
+    "regime4_mid_shelter_wind_reversal": {
+      "probeflow_ours": {
+        "speed_mae_mps": 1.6913,
+        "vec_epe_mps": 13.3564,
+        "p95_worst_epe_mps": 17.6317,
+        "cos_sim": -0.9649
+      },
+      "conv_flow_unet": {
+        "speed_mae_mps": 2.8249,
+        "vec_epe_mps": 14.1815,
+        "p95_worst_epe_mps": 17.5526,
+        "cos_sim": -0.7268
+      }
+    }
+  },
+  "block7_regularity_initstate_and_physics_checks": {
+    "r4_fd_interior_pos_grad_max_err": 0.0,
+    "r4_fd_interior_ctrl_grad_max_err": 0.0,
+    "r4_cell_boundary_mean_slope_jump": 0.1281,
+    "r4_full_14step_cost_grad_rel_err": 0.0,
+    "r4_bilin_vs_cubic_esdf_overshoot_m": [
+      0.0,
+      0.0219
+    ],
+    "r5_sheltered_alley_trim_vs_untrim_mae_m": 0.0054,
+    "r5_exposed_shear_trim_vs_untrim_mae_m": 0.2893,
+    "r5_exposed_shear_untrim_mean_extra_erosion_m": -0.0178,
+    "r9_kappa_subgrid_phase_peaks": [
+      0.5869,
+      1.0357,
+      1.0357,
+      1.0357
+    ],
+    "r9_kappa_rotated_gate_peaks_deg": {
+      "0": 0.5869,
+      "15": 1.0624,
+      "30": 1.0934,
+      "45": 1.0624
+    },
+    "r9_lbm_grid_convergence_mae_vs_0p125_mps": {
+      "dx_0p25_vs_0p125": 0.3771,
+      "dx_0p20_vs_0p125": 0.1614
+    },
+    "r9_independent_non_lbm_flow_mae_m": 0.0665
+  },
+  "block3_single_factor_knockouts_and_superres": {
+    "param_counts": {
+      "ag_fno_full": 32884,
+      "pure_cnn": 33884,
+      "ag_fno_no_gate": 32728,
+      "ag_fno_no_mask": 32884,
+      "ag_fno_no_se2": 32806,
+      "ag_fno_no_lgrad": 32884
+    },
+    "vcrit_gt_mps": 2.8,
+    "models": {
+      "ag_fno_full": {
+        "native_0p20_mae_m": 0.038,
+        "native_0p20_auroc": 0.9894,
+        "native_0p20_fn_rate": 0.0138,
+        "fine_0p10_mae_m": 0.0524,
+        "fine_0p10_fn_rate": 0.0254,
+        "throat_peaks_0p8_to_2p8_m": [
+          0.5909,
+          0.5241,
+          0.4601,
+          0.4106,
+          0.3993
+        ],
+        "throat_signed_bias_m": -0.0757,
+        "vcrit_pred_mps": 1.905,
+        "vcrit_abs_err_mps": 0.895
+      },
+      "pure_cnn": {
+        "native_0p20_mae_m": 0.0515,
+        "native_0p20_auroc": 0.9797,
+        "native_0p20_fn_rate": 0.0328,
+        "fine_0p10_mae_m": 0.0698,
+        "fine_0p10_fn_rate": 0.0566,
+        "throat_peaks_0p8_to_2p8_m": [
+          0.6447,
+          0.6043,
+          0.553,
+          0.462,
+          0.3819
+        ],
+        "throat_signed_bias_m": -0.0485,
+        "vcrit_pred_mps": 2.419,
+        "vcrit_abs_err_mps": 0.381
+      },
+      "ag_fno_no_gate": {
+        "native_0p20_mae_m": 0.0485,
+        "native_0p20_auroc": 0.9847,
+        "native_0p20_fn_rate": 0.0031,
+        "fine_0p10_mae_m": 0.0625,
+        "fine_0p10_fn_rate": 0.0172,
+        "throat_peaks_0p8_to_2p8_m": [
+          0.462,
+          0.4025,
+          0.3077,
+          0.2668,
+          0.2699
+        ],
+        "throat_signed_bias_m": -0.1666,
+        "vcrit_pred_mps": 1.012,
+        "vcrit_abs_err_mps": 1.788
+      },
+      "ag_fno_no_mask": {
+        "native_0p20_mae_m": 0.049,
+        "native_0p20_auroc": 0.9844,
+        "native_0p20_fn_rate": 0.0015,
+        "fine_0p10_mae_m": 0.0639,
+        "fine_0p10_fn_rate": 0.0168,
+        "throat_peaks_0p8_to_2p8_m": [
+          0.4679,
+          0.4026,
+          0.3042,
+          0.2523,
+          0.2017
+        ],
+        "throat_signed_bias_m": -0.1791,
+        "vcrit_pred_mps": 1.02,
+        "vcrit_abs_err_mps": 1.78
+      },
+      "ag_fno_no_se2": {
+        "native_0p20_mae_m": 0.0489,
+        "native_0p20_auroc": 0.9847,
+        "native_0p20_fn_rate": 0.0041,
+        "fine_0p10_mae_m": 0.0614,
+        "fine_0p10_fn_rate": 0.0192,
+        "throat_peaks_0p8_to_2p8_m": [
+          0.334,
+          0.3029,
+          0.2716,
+          0.2561,
+          0.2641
+        ],
+        "throat_signed_bias_m": -0.1844,
+        "vcrit_pred_mps": 0.8,
+        "vcrit_abs_err_mps": 2.0
+      },
+      "ag_fno_no_lgrad": {
+        "native_0p20_mae_m": 0.0493,
+        "native_0p20_auroc": 0.9835,
+        "native_0p20_fn_rate": 0.0015,
+        "fine_0p10_mae_m": 0.0668,
+        "fine_0p10_fn_rate": 0.0175,
+        "throat_peaks_0p8_to_2p8_m": [
+          0.3983,
+          0.3459,
+          0.2649,
+          0.2685,
+          0.2627
+        ],
+        "throat_signed_bias_m": -0.1803,
+        "vcrit_pred_mps": 0.8,
+        "vcrit_abs_err_mps": 2.0
+      }
+    },
+    "fair_superres_baselines_0p10": {
+      "pure_cnn_metric_dilated_d2": {
+        "fine_0p10_mae_m": 0.0545,
+        "fine_0p10_fn_rate": 0.0408
+      },
+      "pure_cnn_native_0p20_upsampled": {
+        "fine_0p10_mae_m": 0.057,
+        "fine_0p10_fn_rate": 0.0362
+      }
+    }
+  },
+  "block2_and_4_trap_cap_and_orthogonal_matrix": {
+    "mppi_agfno_uncapped_oracle": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.305,
+          "exec_miscoverage": 0.0314
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 4,
+          "timeout_count": 0,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.3333,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.022,
+          "exec_miscoverage": 0.0372
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 11,
+          "coll_count": 1,
+          "timeout_count": 0,
+          "succ_rate": 0.9167,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.673,
+          "exec_miscoverage": 0.0223
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 2,
+          "timeout_count": 0,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.973,
+          "exec_miscoverage": 0.0608
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 5,
+          "timeout_count": 0,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.4167,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.537,
+          "exec_miscoverage": 0.0716
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 1,
+          "timeout_count": 1,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 9.733,
+          "exec_miscoverage": 0.024
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 58,
+        "coll_count": 13,
+        "timeout_count": 1,
+        "succ_rate": 0.8056,
+        "coll_rate": 0.1806,
+        "timeout_rate": 0.0139,
+        "exec_miscoverage": 0.0412,
+        "shield_rate": 0.00431
+      }
+    },
+    "mppi_agfno_capped_oracle": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.912,
+          "exec_miscoverage": 0.0274
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 2,
+          "timeout_count": 0,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.602,
+          "exec_miscoverage": 0.0443
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 11,
+          "coll_count": 0,
+          "timeout_count": 1,
+          "succ_rate": 0.9167,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 9.477,
+          "exec_miscoverage": 0.0329
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 1,
+          "timeout_count": 1,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 8.863,
+          "exec_miscoverage": 0.0491
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 5,
+          "timeout_count": 0,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.4167,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.735,
+          "exec_miscoverage": 0.036
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 1,
+          "timeout_count": 1,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 7.76,
+          "exec_miscoverage": 0.0276
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 60,
+        "coll_count": 9,
+        "timeout_count": 3,
+        "succ_rate": 0.8333,
+        "coll_rate": 0.125,
+        "timeout_rate": 0.0417,
+        "exec_miscoverage": 0.0362,
+        "shield_rate": 0.00607
+      }
+    },
+    "nmpc_agfno_uncapped_oracle": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 0,
+          "timeout_count": 2,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 11.18,
+          "exec_miscoverage": 0.0454
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 2,
+          "timeout_count": 0,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.237,
+          "exec_miscoverage": 0.046
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 4,
+          "coll_count": 2,
+          "timeout_count": 6,
+          "succ_rate": 0.3333,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.5,
+          "mean_time_s": 11.2,
+          "exec_miscoverage": 0.0507
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 4,
+          "coll_count": 1,
+          "timeout_count": 7,
+          "succ_rate": 0.3333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.5833,
+          "mean_time_s": 13.803,
+          "exec_miscoverage": 0.0462
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 4,
+          "timeout_count": 0,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.3333,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.547,
+          "exec_miscoverage": 0.0772
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 6,
+          "coll_count": 2,
+          "timeout_count": 4,
+          "succ_rate": 0.5,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.3333,
+          "mean_time_s": 11.7,
+          "exec_miscoverage": 0.0394
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 42,
+        "coll_count": 11,
+        "timeout_count": 19,
+        "succ_rate": 0.5833,
+        "coll_rate": 0.1528,
+        "timeout_rate": 0.2639,
+        "exec_miscoverage": 0.0508,
+        "shield_rate": 0.00143
+      }
+    },
+    "nmpc_agfno_capped_oracle": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 11,
+          "coll_count": 1,
+          "timeout_count": 0,
+          "succ_rate": 0.9167,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0,
+          "mean_time_s": 9.448,
+          "exec_miscoverage": 0.0545
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.667,
+          "exec_miscoverage": 0.0218
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 3,
+          "coll_count": 0,
+          "timeout_count": 9,
+          "succ_rate": 0.25,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.75,
+          "mean_time_s": 13.683,
+          "exec_miscoverage": 0.0491
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 0,
+          "timeout_count": 5,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.4167,
+          "mean_time_s": 12.145,
+          "exec_miscoverage": 0.0462
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 3,
+          "timeout_count": 0,
+          "succ_rate": 0.75,
+          "coll_rate": 0.25,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.503,
+          "exec_miscoverage": 0.0804
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 3,
+          "coll_count": 1,
+          "timeout_count": 8,
+          "succ_rate": 0.25,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.6667,
+          "mean_time_s": 12.683,
+          "exec_miscoverage": 0.0557
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 45,
+        "coll_count": 5,
+        "timeout_count": 22,
+        "succ_rate": 0.625,
+        "coll_rate": 0.0694,
+        "timeout_rate": 0.3056,
+        "exec_miscoverage": 0.0513,
+        "shield_rate": 0.00144
+      }
+    },
+    "hybrid_dob_esdf_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 2,
+          "timeout_count": 0,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.0,
+          "mean_time_s": 6.965,
+          "exec_miscoverage": 0.0
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 3,
+          "coll_count": 9,
+          "timeout_count": 0,
+          "succ_rate": 0.25,
+          "coll_rate": 0.75,
+          "timeout_rate": 0.0,
+          "mean_time_s": 4.327,
+          "exec_miscoverage": 0.0
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 2,
+          "timeout_count": 2,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 8.923,
+          "exec_miscoverage": 0.0
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 3,
+          "timeout_count": 2,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.25,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 7.897,
+          "exec_miscoverage": 0.0
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 2,
+          "coll_count": 10,
+          "timeout_count": 0,
+          "succ_rate": 0.1667,
+          "coll_rate": 0.8333,
+          "timeout_rate": 0.0,
+          "mean_time_s": 4.628,
+          "exec_miscoverage": 0.0
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 6,
+          "coll_count": 3,
+          "timeout_count": 3,
+          "succ_rate": 0.5,
+          "coll_rate": 0.25,
+          "timeout_rate": 0.25,
+          "mean_time_s": 8.187,
+          "exec_miscoverage": 0.0
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 36,
+        "coll_count": 29,
+        "timeout_count": 7,
+        "succ_rate": 0.5,
+        "coll_rate": 0.4028,
+        "timeout_rate": 0.0972,
+        "exec_miscoverage": 0.0,
+        "shield_rate": 0.00746
+      }
+    },
+    "hybrid_cnn_oracle_rs_aci_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 1,
+          "timeout_count": 1,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 9.207,
+          "exec_miscoverage": 0.0307
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 3,
+          "coll_count": 8,
+          "timeout_count": 1,
+          "succ_rate": 0.25,
+          "coll_rate": 0.6667,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 12.113,
+          "exec_miscoverage": 0.0212
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 0,
+          "timeout_count": 3,
+          "succ_rate": 0.75,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.25,
+          "mean_time_s": 9.333,
+          "exec_miscoverage": 0.0352
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 1,
+          "timeout_count": 3,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.25,
+          "mean_time_s": 10.663,
+          "exec_miscoverage": 0.0145
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 2,
+          "coll_count": 4,
+          "timeout_count": 6,
+          "succ_rate": 0.1667,
+          "coll_rate": 0.3333,
+          "timeout_rate": 0.5,
+          "mean_time_s": 13.913,
+          "exec_miscoverage": 0.0237
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 1,
+          "timeout_count": 3,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.25,
+          "mean_time_s": 9.265,
+          "exec_miscoverage": 0.0447
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 40,
+        "coll_count": 15,
+        "timeout_count": 17,
+        "succ_rate": 0.5556,
+        "coll_rate": 0.2083,
+        "timeout_rate": 0.2361,
+        "exec_miscoverage": 0.0283,
+        "shield_rate": 0.00216
+      }
+    },
+    "hybrid_cnn_probe_rs_aci_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 2,
+          "timeout_count": 0,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.13,
+          "exec_miscoverage": 0.0412
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 1,
+          "coll_count": 3,
+          "timeout_count": 8,
+          "succ_rate": 0.0833,
+          "coll_rate": 0.25,
+          "timeout_rate": 0.6667,
+          "mean_time_s": 13.067,
+          "exec_miscoverage": 0.0115
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 1,
+          "timeout_count": 4,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.3333,
+          "mean_time_s": 9.78,
+          "exec_miscoverage": 0.0352
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 1,
+          "timeout_count": 4,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.3333,
+          "mean_time_s": 10.018,
+          "exec_miscoverage": 0.0156
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 4,
+          "coll_count": 1,
+          "timeout_count": 7,
+          "succ_rate": 0.3333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.5833,
+          "mean_time_s": 13.51,
+          "exec_miscoverage": 0.0288
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 2,
+          "timeout_count": 2,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 8.082,
+          "exec_miscoverage": 0.0346
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 37,
+        "coll_count": 10,
+        "timeout_count": 25,
+        "succ_rate": 0.5139,
+        "coll_rate": 0.1389,
+        "timeout_rate": 0.3472,
+        "exec_miscoverage": 0.0278,
+        "shield_rate": 0.00158
+      }
+    },
+    "hybrid_agfno_oracle_rs_aci_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.827,
+          "exec_miscoverage": 0.046
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 3,
+          "timeout_count": 0,
+          "succ_rate": 0.75,
+          "coll_rate": 0.25,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.487,
+          "exec_miscoverage": 0.0314
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 10,
+          "coll_count": 1,
+          "timeout_count": 1,
+          "succ_rate": 0.8333,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 7.428,
+          "exec_miscoverage": 0.0366
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 2,
+          "timeout_count": 3,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.25,
+          "mean_time_s": 9.678,
+          "exec_miscoverage": 0.0543
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 4,
+          "coll_count": 8,
+          "timeout_count": 0,
+          "succ_rate": 0.3333,
+          "coll_rate": 0.6667,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.013,
+          "exec_miscoverage": 0.0627
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 1,
+          "timeout_count": 2,
+          "succ_rate": 0.75,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 9.828,
+          "exec_miscoverage": 0.033
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 51,
+        "coll_count": 15,
+        "timeout_count": 6,
+        "succ_rate": 0.7083,
+        "coll_rate": 0.2083,
+        "timeout_rate": 0.0833,
+        "exec_miscoverage": 0.044,
+        "shield_rate": 0.00345
+      }
+    },
+    "hybrid_agfno_probe_rs_aci_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 7.548,
+          "exec_miscoverage": 0.04
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 4,
+          "timeout_count": 1,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.3333,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 9.43,
+          "exec_miscoverage": 0.063
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 1,
+          "timeout_count": 2,
+          "succ_rate": 0.75,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 8.035,
+          "exec_miscoverage": 0.0158
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 2,
+          "timeout_count": 1,
+          "succ_rate": 0.75,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 7.765,
+          "exec_miscoverage": 0.0412
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 5,
+          "timeout_count": 0,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.4167,
+          "timeout_rate": 0.0,
+          "mean_time_s": 9.607,
+          "exec_miscoverage": 0.0723
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 9,
+          "coll_count": 1,
+          "timeout_count": 2,
+          "succ_rate": 0.75,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 8.907,
+          "exec_miscoverage": 0.02
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 53,
+        "coll_count": 13,
+        "timeout_count": 6,
+        "succ_rate": 0.7361,
+        "coll_rate": 0.1806,
+        "timeout_rate": 0.0833,
+        "exec_miscoverage": 0.0421,
+        "shield_rate": 0.00502
+      }
+    },
+    "mppi_cnn_probe_rs_aci_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.897,
+          "exec_miscoverage": 0.0356
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 4,
+          "coll_count": 0,
+          "timeout_count": 8,
+          "succ_rate": 0.3333,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.6667,
+          "mean_time_s": 13.682,
+          "exec_miscoverage": 0.0194
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 1,
+          "timeout_count": 4,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.3333,
+          "mean_time_s": 9.995,
+          "exec_miscoverage": 0.0208
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 8,
+          "coll_count": 1,
+          "timeout_count": 3,
+          "succ_rate": 0.6667,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.25,
+          "mean_time_s": 10.065,
+          "exec_miscoverage": 0.0509
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 3,
+          "coll_count": 1,
+          "timeout_count": 8,
+          "succ_rate": 0.25,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.6667,
+          "mean_time_s": 13.805,
+          "exec_miscoverage": 0.0336
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 1,
+          "timeout_count": 4,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.0833,
+          "timeout_rate": 0.3333,
+          "mean_time_s": 9.957,
+          "exec_miscoverage": 0.0212
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 41,
+        "coll_count": 4,
+        "timeout_count": 27,
+        "succ_rate": 0.5694,
+        "coll_rate": 0.0556,
+        "timeout_rate": 0.375,
+        "exec_miscoverage": 0.0303,
+        "shield_rate": 0.00371
+      }
+    },
+    "nmpc_cnn_probe_rs_aci_cbf": {
+      "by_scenario": {
+        "trap1": {
+          "n": 12,
+          "succ_count": 12,
+          "coll_count": 0,
+          "timeout_count": 0,
+          "succ_rate": 1.0,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.682,
+          "exec_miscoverage": 0.0251
+        },
+        "trap2": {
+          "n": 12,
+          "succ_count": 4,
+          "coll_count": 7,
+          "timeout_count": 1,
+          "succ_rate": 0.3333,
+          "coll_rate": 0.5833,
+          "timeout_rate": 0.0833,
+          "mean_time_s": 9.675,
+          "exec_miscoverage": 0.0196
+        },
+        "trap3": {
+          "n": 12,
+          "succ_count": 6,
+          "coll_count": 2,
+          "timeout_count": 4,
+          "succ_rate": 0.5,
+          "coll_rate": 0.1667,
+          "timeout_rate": 0.3333,
+          "mean_time_s": 10.088,
+          "exec_miscoverage": 0.042
+        },
+        "trap1_ood": {
+          "n": 12,
+          "succ_count": 7,
+          "coll_count": 0,
+          "timeout_count": 5,
+          "succ_rate": 0.5833,
+          "coll_rate": 0.0,
+          "timeout_rate": 0.4167,
+          "mean_time_s": 11.343,
+          "exec_miscoverage": 0.0347
+        },
+        "trap2_ood": {
+          "n": 12,
+          "succ_count": 5,
+          "coll_count": 7,
+          "timeout_count": 0,
+          "succ_rate": 0.4167,
+          "coll_rate": 0.5833,
+          "timeout_rate": 0.0,
+          "mean_time_s": 8.637,
+          "exec_miscoverage": 0.0286
+        },
+        "trap3_ood": {
+          "n": 12,
+          "succ_count": 6,
+          "coll_count": 4,
+          "timeout_count": 2,
+          "succ_rate": 0.5,
+          "coll_rate": 0.3333,
+          "timeout_rate": 0.1667,
+          "mean_time_s": 7.613,
+          "exec_miscoverage": 0.0393
+        }
+      },
+      "overall_72": {
+        "n": 72,
+        "succ_count": 40,
+        "coll_count": 20,
+        "timeout_count": 12,
+        "succ_rate": 0.5556,
+        "coll_rate": 0.2778,
+        "timeout_rate": 0.1667,
+        "exec_miscoverage": 0.0315,
+        "shield_rate": 0.00761
+      }
+    }
+  },
+  "block5_expanded_36ep_paired_forest_causal_dobs": {
+    "n_worlds": 9,
+    "seeds_per_world": 4,
+    "total_episodes_per_method": 36,
+    "methods": {
+      "ego_planner": {
+        "n_total": 36,
+        "succ_count": 6,
+        "coll_count": 30,
+        "timeout_count": 0,
+        "succ_rate": 0.1667,
+        "world_cluster_ci95": [
+          0.0278,
+          0.3333
+        ],
+        "paired_diff_ours_minus_m_mean_ci95": [
+          0.1389,
+          -0.0556,
+          0.3333
+        ],
+        "timeout_rate": 0.0,
+        "mean_progress_m": 21.35,
+        "shield_rate": 0.0,
+        "op_p50_ms": 0.0,
+        "loop_p50_ms": 48.41,
+        "loop_p99_ms": 52.74,
+        "obs_vs_true_dmin_mae_m": 0.0,
+        "by_tier": {
+          "dense60": {
+            "n": 12,
+            "succ_count": 5,
+            "coll_count": 7,
+            "timeout_count": 0,
+            "succ_rate": 0.4167
+          },
+          "dense80": {
+            "n": 12,
+            "succ_count": 0,
+            "coll_count": 12,
+            "timeout_count": 0,
+            "succ_rate": 0.0
+          },
+          "dense100": {
+            "n": 12,
+            "succ_count": 1,
+            "coll_count": 11,
+            "timeout_count": 0,
+            "succ_rate": 0.0833
+          }
+        }
+      },
+      "fast_planner": {
+        "n_total": 36,
+        "succ_count": 9,
+        "coll_count": 27,
+        "timeout_count": 0,
+        "succ_rate": 0.25,
+        "world_cluster_ci95": [
+          0.1111,
+          0.3889
+        ],
+        "paired_diff_ours_minus_m_mean_ci95": [
+          0.0556,
+          -0.0833,
+          0.1951
+        ],
+        "timeout_rate": 0.0,
+        "mean_progress_m": 24.88,
+        "shield_rate": 0.0,
+        "op_p50_ms": 0.0,
+        "loop_p50_ms": 35.93,
+        "loop_p99_ms": 38.98,
+        "obs_vs_true_dmin_mae_m": 0.0,
+        "by_tier": {
+          "dense60": {
+            "n": 12,
+            "succ_count": 5,
+            "coll_count": 7,
+            "timeout_count": 0,
+            "succ_rate": 0.4167
+          },
+          "dense80": {
+            "n": 12,
+            "succ_count": 2,
+            "coll_count": 10,
+            "timeout_count": 0,
+            "succ_rate": 0.1667
+          },
+          "dense100": {
+            "n": 12,
+            "succ_count": 2,
+            "coll_count": 10,
+            "timeout_count": 0,
+            "succ_rate": 0.1667
+          }
+        }
+      },
+      "dob_wind_mppi": {
+        "n_total": 36,
+        "succ_count": 15,
+        "coll_count": 19,
+        "timeout_count": 2,
+        "succ_rate": 0.4167,
+        "world_cluster_ci95": [
+          0.2222,
+          0.5833
+        ],
+        "paired_diff_ours_minus_m_mean_ci95": [
+          -0.1111,
+          -0.3333,
+          0.1667
+        ],
+        "timeout_rate": 0.0556,
+        "mean_progress_m": 32.08,
+        "shield_rate": 0.00449,
+        "op_p50_ms": 0.0,
+        "loop_p50_ms": 48.1,
+        "loop_p99_ms": 52.51,
+        "obs_vs_true_dmin_mae_m": 0.0,
+        "by_tier": {
+          "dense60": {
+            "n": 12,
+            "succ_count": 6,
+            "coll_count": 6,
+            "timeout_count": 0,
+            "succ_rate": 0.5
+          },
+          "dense80": {
+            "n": 12,
+            "succ_count": 5,
+            "coll_count": 6,
+            "timeout_count": 1,
+            "succ_rate": 0.4167
+          },
+          "dense100": {
+            "n": 12,
+            "succ_count": 4,
+            "coll_count": 7,
+            "timeout_count": 1,
+            "succ_rate": 0.3333
+          }
+        }
+      },
+      "ag_fno_mppi": {
+        "n_total": 36,
+        "succ_count": 11,
+        "coll_count": 22,
+        "timeout_count": 3,
+        "succ_rate": 0.3056,
+        "world_cluster_ci95": [
+          0.1111,
+          0.5
+        ],
+        "paired_diff_ours_minus_m_mean_ci95": [
+          0.0,
+          -0.1944,
+          0.2222
+        ],
+        "timeout_rate": 0.0833,
+        "mean_progress_m": 25.34,
+        "shield_rate": 0.0014,
+        "op_p50_ms": 29.38,
+        "loop_p50_ms": 73.83,
+        "loop_p99_ms": 97.42,
+        "obs_vs_true_dmin_mae_m": 0.0485,
+        "by_tier": {
+          "dense60": {
+            "n": 12,
+            "succ_count": 7,
+            "coll_count": 5,
+            "timeout_count": 0,
+            "succ_rate": 0.5833
+          },
+          "dense80": {
+            "n": 12,
+            "succ_count": 2,
+            "coll_count": 10,
+            "timeout_count": 0,
+            "succ_rate": 0.1667
+          },
+          "dense100": {
+            "n": 12,
+            "succ_count": 2,
+            "coll_count": 7,
+            "timeout_count": 3,
+            "succ_rate": 0.1667
+          }
+        }
+      },
+      "pure_cnn_hybrid_rs_aci": {
+        "n_total": 36,
+        "succ_count": 11,
+        "coll_count": 20,
+        "timeout_count": 5,
+        "succ_rate": 0.3056,
+        "world_cluster_ci95": [
+          0.1944,
+          0.3889
+        ],
+        "paired_diff_ours_minus_m_mean_ci95": [
+          0.0,
+          -0.1389,
+          0.1667
+        ],
+        "timeout_rate": 0.1389,
+        "mean_progress_m": 27.96,
+        "shield_rate": 0.00077,
+        "op_p50_ms": 39.75,
+        "loop_p50_ms": 99.81,
+        "loop_p99_ms": 139.47,
+        "obs_vs_true_dmin_mae_m": 0.0524,
+        "by_tier": {
+          "dense60": {
+            "n": 12,
+            "succ_count": 4,
+            "coll_count": 8,
+            "timeout_count": 0,
+            "succ_rate": 0.3333
+          },
+          "dense80": {
+            "n": 12,
+            "succ_count": 3,
+            "coll_count": 8,
+            "timeout_count": 1,
+            "succ_rate": 0.25
+          },
+          "dense100": {
+            "n": 12,
+            "succ_count": 4,
+            "coll_count": 4,
+            "timeout_count": 4,
+            "succ_rate": 0.3333
+          }
+        }
+      },
+      "ag_fno_hybrid_ours": {
+        "n_total": 36,
+        "succ_count": 11,
+        "coll_count": 22,
+        "timeout_count": 3,
+        "succ_rate": 0.3056,
+        "world_cluster_ci95": [
+          0.1667,
+          0.4722
+        ],
+        "paired_diff_ours_minus_m_mean_ci95": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "timeout_rate": 0.0833,
+        "mean_progress_m": 27.32,
+        "shield_rate": 0.00137,
+        "op_p50_ms": 29.4,
+        "loop_p50_ms": 88.11,
+        "loop_p99_ms": 113.03,
+        "obs_vs_true_dmin_mae_m": 0.0594,
+        "by_tier": {
+          "dense60": {
+            "n": 12,
+            "succ_count": 4,
+            "coll_count": 8,
+            "timeout_count": 0,
+            "succ_rate": 0.3333
+          },
+          "dense80": {
+            "n": 12,
+            "succ_count": 1,
+            "coll_count": 9,
+            "timeout_count": 2,
+            "succ_rate": 0.0833
+          },
+          "dense100": {
+            "n": 12,
+            "succ_count": 6,
+            "coll_count": 5,
+            "timeout_count": 1,
+            "succ_rate": 0.5
+          }
+        }
+      }
+    }
+  },
+  "elapsed_s": 914.74
+}

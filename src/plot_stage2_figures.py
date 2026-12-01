@@ -111,9 +111,9 @@ def make_fig4_mechanism_and_bifurcation() -> Path:
         ("static_esdf", "--", 1.4, "Static ESDF (Optimistic)"),
         ("isotropic_esdf", "-.", 1.4, "Isotropic ESDF (Deadlocked)"),
         ("vanilla_fno", ":^", 1.5, "Vanilla FNO"),
-        ("additive_fno", ":s", 1.6, "Additive FNO (Gate-0)"),
+        ("additive_fno", ":s", 1.6, "Additive Unmasked FNO"),
         ("pure_cnn", "-d", 1.5, "Pure Local CNN"),
-        ("ag_fno", "-*", 2.4, "AG-FNO (Stage-2 Ours)"),
+        ("ag_fno", "-*", 2.4, "AG-FNO (Ours)"),
     ]
     colors_b = {
         "ground_truth": "#111111",

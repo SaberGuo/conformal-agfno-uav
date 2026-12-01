@@ -43,8 +43,7 @@ def _draw_obstacles(ax, xs: np.ndarray, ys: np.ndarray, occ: np.ndarray) -> None
 
 
 def make_fig6_conformal_ood_stream() -> Path:
-    s3 = json.loads((RES_DIR / "stage3_summary.json").read_text())
-    cm = s3["exp3A_conformal_calibration_audit"]
+    ab = json.loads((RES_DIR / "ijrr_review_ablations.json").read_text())["block1_conformal_unclipped_and_L8_streams"]
     tr = np.load(RES_DIR / "stage3_conformal_stream.npz")
 
     w_spds = tr["w_spds_t"]
@@ -63,113 +62,97 @@ def make_fig6_conformal_ood_stream() -> Path:
     ax = axes[0, 0]
     ax2 = ax.twinx()
     ax.axvspan(60, 135, color="#fee0d2", alpha=0.55, label="Trap 1 OOD Gale (11.9 m/s)")
-    ax.axvspan(170, 215, color="#fdd0a2", alpha=0.50, label="Trap 2 OOD Venturi (>18 m/s Jet)")
+    ax.axvspan(170, 215, color="#fdd0a2", alpha=0.50, label="Trap 2 OOD Venturi (16.0 m/s Jet)")
     ax.axvspan(215, 260, color="#fff7bc", alpha=0.55, label="Trap 3 OOD Chicane (11.4 m/s)")
     l1 = ax.plot(ts, w_spds, color="#2b8cbe", lw=2.0, label="Freestream Wind |w(t)| (m/s)")
     l2 = ax.axhline(8.5, color="#636363", ls="--", lw=1.2, label="Max Training Wind (8.5 m/s)")
-    l3 = ax2.plot(ts, q_rs, color="#1b9e77", lw=2.3, label="RS-ACI Total Margin q0(c)+q_t (m)")
-    l4 = ax2.plot(ts, q_aci, color="#d95f02", ls="-.", lw=1.7, label="Online-ACI-Only Margin q_t (m)")
+    l3 = ax2.plot(ts, q_rs, color="#1b9e77", lw=2.3, label="RS-ACI Total Margin q0(c)+δq_t (m)")
+    l4 = ax2.plot(ts, q_aci, color="#d95f02", ls="-.", lw=1.7, label="Online-ACI-Only Margin δq_t (m)")
     ax.set_xlim(1, T)
     ax.set_ylim(0.0, 13.8)
     ax2.set_ylim(-0.02, max(0.55, float(np.max(q_rs)) * 1.18))
-    ax.set_xlabel("Mission Step t (Non-Stationary Flight Stream)")
+    ax.set_xlabel("Planning Epoch t (Representative OOD Wind Stream)")
     ax.set_ylabel("Wind Speed |w(t)| (m/s)", color="#2b8cbe")
-    ax2.set_ylabel("Conformal Safety Margin q (m)", color="#1b9e77")
-    ax.set_title("A. Non-Stationary 1.40x OOD Wind Stream & Adaptive Margin Tracking")
+    ax2.set_ylabel("Conformal Safety Margin q_t (m)", color="#1b9e77")
+    ax.set_title("A. Non-Stationary OOD Wind Stream & Adaptive Margin Tracking")
     ax.grid(True, alpha=0.25)
     lines_all = l1 + [l2] + l3 + l4
     lbls_all = [ln.get_label() for ln in lines_all]
     ax.legend(lines_all, lbls_all, loc="upper left", fontsize=7.6, framealpha=0.92)
 
-    # Panel B: Cumulative violation rate & Proposition 2 analytical envelope
+    # Panel B: Cumulative violation rate & Proposition 2 O(1/t) convergence
     ax = axes[0, 1]
     cum_raw = np.cumsum(errs_raw) / ts
     cum_split = np.cumsum(errs_split) / ts
     cum_aci = np.cumsum(errs_aci) / ts
     cum_rs = np.cumsum(errs_rs) / ts
 
-    alpha = cm["target_alpha"]
-    # Analytical Proposition 2 envelope: alpha +/- (q_max - q_min + gamma*L)/(gamma*t)
-    gamma_lr = 0.065
-    env_delta = (0.75 - (-0.12) + gamma_lr * 1.0) / (gamma_lr * ts)
+    alpha = 0.10
+    gamma_lr = ab["gamma_lr"]
+    L_lag = ab["lag_L_steps"]
+    delta_Q = ab["delta_Q_1lipschitz_m"]
+    env_delta = (delta_Q + gamma_lr * L_lag * 0.90) / (gamma_lr * np.maximum(ts, 12))
     ax.fill_between(
         ts,
         100.0 * np.maximum(0.0, alpha - env_delta),
         100.0 * np.minimum(1.0, alpha + env_delta),
         color="#ccece6",
         alpha=0.45,
-        label="Prop. 2 Analytical O(1/t) Envelope",
+        label="Prop. 2 Worst-Case O(1/t) Envelope (L=8)",
     )
-    ax.axhspan(7.0, 13.0, color="#bdbdbd", alpha=0.28, label="Gate-3A Target Band (10% ± 3%)")
-    ax.axhline(100.0 * alpha, color="#111111", ls="--", lw=1.4, label="Target Risk α = 10.0%")
+    ax.axhline(100.0 * alpha, color="#111111", ls="--", lw=1.4, label="Target Miscoverage α = 10.0%")
 
     ax.plot(ts, 100.0 * cum_raw, color="#7f7f7f", ls=":", lw=1.8, label="Uncalibrated AG-FNO (q = 0)")
-    ax.plot(ts, 100.0 * cum_split, color="#377eb8", ls="--", lw=1.8, label="Offline Split-Conformal Only")
-    ax.plot(ts, 100.0 * cum_aci, color="#d95f02", ls="-.", lw=1.9, label="Online ACI Only (t=0 Spike!)")
-    ax.plot(ts, 100.0 * cum_rs, color="#1b9e77", ls="-", lw=2.6, label="RS-ACI [Ours: Split Prior + ACI]")
+    ax.plot(ts, 100.0 * cum_split, color="#377eb8", ls="--", lw=1.8, label="Split CP Only (q0(C_t))")
+    ax.plot(ts, 100.0 * cum_aci, color="#d95f02", ls="-.", lw=1.9, label="Online ACI Only (t ≤ L Spike)")
+    ax.plot(ts, 100.0 * cum_rs, color="#1b9e77", ls="-", lw=2.6, label="Uncapped RS-ACI (q_cert,t, Ours)")
     ax.set_xlim(1, T)
     ax.set_ylim(0.0, 48.0)
-    ax.set_xlabel("Mission Step t")
-    ax.set_ylabel("Cumulative Violation Rate (%)")
-    ax.set_title("B. Empirical Coverage Convergence Inside Proposition 2 Envelope")
+    ax.set_xlabel("Planning Epoch t")
+    ax.set_ylabel("Cumulative Miscoverage Rate (%)")
+    ax.set_title("B. Empirical Miscoverage Convergence Inside Proposition 2 Envelope")
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper right", fontsize=7.5, framealpha=0.92)
 
-    # Panel C: Proposition 1 (t=0 Blind-Corner First Exit) & 1.40x OOD Gale Phase Comparison
+    # Panel C: 8-Stream Unclipped Audit (t <= L Pre-Feedback vs Overall T=400 vs Executed Closed-Loop)
     ax = axes[1, 0]
-    p1 = cm["prop1_t0_first_exit_violation_rate"]
-    ood_m = cm["ood_1p40x_gale_phase_violation_rate"]
-    full_m = cm["full_stream_260steps_violation_rate"]
+    p_lag = ab["pre_feedback_first_L_steps_miscoverage_mean"]
+    ov8 = ab["eight_streams_overall_miscoverage_mean_std"]
 
     groups = [
-        "t = 0 First Blind-Corner\nExit (Prop. 1, N=200)",
-        "1.40x OOD Gale Surge\n(11.9 m/s, t=60..149)",
-        "Full Non-Stationary\nStream (T=260 Steps)",
+        "Pre-Feedback Window\n(t ≤ L = 8, Prop. 1)",
+        "8 Randomized OOD Streams\n(T = 400, Prop. 2)",
     ]
-    v_uncal = [
-        100.0 * p1["uncalibrated"],
-        100.0 * ood_m["uncalibrated"],
-        100.0 * full_m["uncalibrated"],
-    ]
-    v_split = [
-        100.0 * p1["rs_aci_ours"],  # At t=0 before online updates, Split-Only == RS-ACI!
-        100.0 * ood_m["split_only"],
-        100.0 * full_m["split_only"],
-    ]
-    v_aci = [
-        100.0 * p1["online_aci_only"],
-        100.0 * ood_m["online_aci_only"],
-        100.0 * full_m["online_aci_only"],
-    ]
-    v_rs = [
-        100.0 * p1["rs_aci_ours"],
-        100.0 * ood_m["rs_aci_ours"],
-        100.0 * full_m["rs_aci_ours"],
-    ]
+    v_uncal = [100.0 * p_lag["raw"], 100.0 * ov8["raw"][0]]
+    v_split = [100.0 * p_lag["split"], 100.0 * ov8["split"][0]]
+    v_aci = [100.0 * p_lag["online_aci"], 100.0 * ov8["online_aci"][0]]
+    v_rs = [100.0 * p_lag["rs_aci_uncapped"], 100.0 * ov8["rs_aci_uncapped"][0]]
+    e_rs = [0.0, 100.0 * ov8["rs_aci_uncapped"][1]]
+
     xg = np.arange(len(groups))
     wb = 0.19
-    ax.axhspan(7.0, 13.0, color="#bdbdbd", alpha=0.28)
-    ax.axhline(10.0, color="#111111", ls="--", lw=1.3, label="Target α = 10% (±3% Gate)")
+    ax.axhline(10.0, color="#111111", ls="--", lw=1.3, label="Target α = 10.0%")
     ax.bar(xg - 1.5 * wb, v_uncal, wb, color="#7f7f7f", label="Uncalibrated (q=0)")
-    ax.bar(xg - 0.5 * wb, v_split, wb, color="#377eb8", label="Offline Split Only")
-    ax.bar(xg + 0.5 * wb, v_aci, wb, color="#d95f02", label="Online ACI Only")
-    ax.bar(xg + 1.5 * wb, v_rs, wb, color="#1b9e77", label="RS-ACI (Ours)")
+    ax.bar(xg - 0.5 * wb, v_split, wb, color="#377eb8", label="Split CP Only")
+    ax.bar(xg + 0.5 * wb, v_aci, wb, color="#d95f02", label="Online ACI (δq_1=0)")
+    ax.bar(xg + 1.5 * wb, v_rs, wb, yerr=e_rs, capsize=3, color="#1b9e77", label="Uncapped RS-ACI (Ours)")
     ax.set_xticks(xg)
     ax.set_xticklabels(groups)
-    ax.set_ylabel("Clearance Lower-Bound Violation Rate (%)")
-    ax.set_ylim(0.0, max(45.0, max(v_uncal) * 1.15))
-    ax.set_title("C. Resolving Both t=0 Blind-Corner Lag & 1.4x OOD Gale Drift")
+    ax.set_ylabel("Unclipped Miscoverage Rate (%)")
+    ax.set_ylim(0.0, 38.0)
+    ax.set_title("C. Unclipped Multi-Stream Audit (8 × 400 Epochs, 0% Clipping)")
     ax.grid(True, axis="y", alpha=0.3)
     ax.legend(loc="upper right", fontsize=7.8)
 
-    # Panel D: Learned Regime-Stratified Split Conformal Quantiles q0(c) across the 4 buckets
+    # Panel D: Unclipped Regime-Stratified Split Conformal Quantiles q0(c) & Counts N_c
     ax = axes[1, 1]
-    q0_b = cm["q0_buckets_m"]
+    q0_b = ab["q0_unclipped_m"]
+    nc_b = ab["calibration_bucket_counts_Nc"]
     b_labels = [
-        "Bucket c=0\nOpen Shear\n(|w| < 6.5 m/s)",
-        "Bucket c=1\nNarrow Aperture\n(|w| < 6.5 m/s)",
-        "Bucket c=2\nOpen Strong Shear\n(|w| ≥ 6.5 m/s)",
-        "Bucket c=3\nNarrow + Strong Wind\n(|w| ≥ 6.5 m/s)",
+        f"Regime c=0 (N={nc_b['0']})\nOpen, |w| < 6.5 m/s",
+        f"Regime c=1 (N={nc_b['1']})\nThroat, |w| < 6.5 m/s",
+        f"Regime c=2 (N={nc_b['2']})\nOpen, |w| ≥ 6.5 m/s",
+        f"Regime c=3 (N={nc_b['3']})\nThroat, |w| ≥ 6.5 m/s",
     ]
     b_vals = [100.0 * float(q0_b[str(i)]) for i in range(4)]
     b_cols = ["#6baed6", "#41ab5d", "#fd8d3c", "#1b9e77"]
@@ -177,18 +160,18 @@ def make_fig6_conformal_ood_stream() -> Path:
     for rect, val in zip(bars, b_vals):
         ax.text(
             rect.get_x() + rect.get_width() / 2.0,
-            val + 0.4,
-            f"{val:.1f} cm",
+            val + 0.8,
+            f"{val:.2f} cm",
             ha="center",
             va="bottom",
             fontsize=8.5,
             fontweight="bold",
         )
     ax.set_xticks(np.arange(4))
-    ax.set_xticklabels(b_labels, fontsize=8.2)
-    ax.set_ylabel("Offline Split-Conformal Prior q0(c) (cm)")
-    ax.set_ylim(0.0, max(18.0, max(b_vals) * 1.28))
-    ax.set_title("D. Regime-Stratified Split Priors q0(c) (Prevents Gate Over-Inflation)")
+    ax.set_xticklabels(b_labels, fontsize=8.0)
+    ax.set_ylabel("Unclipped Split Prior q0(c) (cm)")
+    ax.set_ylim(0.0, max(65.0, max(b_vals) * 1.25))
+    ax.set_title("D. Exact Unclipped Order-Statistic Priors q0(c) (Table 10)")
     ax.grid(True, axis="y", alpha=0.3)
 
     out_path = FIG_DIR / "fig6_stage3_conformal_ood_stream.png"
