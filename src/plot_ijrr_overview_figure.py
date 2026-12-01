@@ -282,10 +282,10 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
 
 \draw[rounded corners=1.8pt, draw=grnIdea!80, line width=0.55pt, fill=grnBg] (10.05, 6.88) rectangle (17.22, 8.72);
 \node[anchor=north west, font=\fontsize{8.1}{9.3}\selectfont\bfseries, text=grnIdea] at (10.22, 8.62)
-  {Core Idea: Certified Clearance Operator};
+  {Core Idea: Calibrated Clearance Operator};
 \node[anchor=north west, align=left, font=\fontsize{7.6}{9.2}\selectfont, text=slateHdr] at (10.22, 8.17)
-  {1. Infer ahead flow from flight drag history.\\
-   2. Map geometry, flow \& action into a certified\\
+  {1. Infer ahead flow from exposed drag history.\\
+   2. Map geometry, flow \& action into a calibrated\\
       dynamic clearance field for any planner.};
 
 % =========================================================================
@@ -391,13 +391,13 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
 % -------------------------------------------------------------------------
 \draw[stageLane, draw=stage3Col!65, fill=stage3Bg] (9.48, 0.72) rectangle (13.24, 5.90);
 \node[stageBanner, fill=stage3Col, minimum width=3.72cm] at (11.36, 5.66)
-  {III. \texttt{RS-ACI} \& $C^1$ Field};
+  {III. \texttt{RS-ACI} \& Basis Field};
 
-% Card III-A (Top): Differentiable C^1 Velocity-Basis Field
+% Card III-A (Top): Piecewise-Smooth Velocity-Basis Field
 \draw[moduleBox, draw=stage3Col!85] (9.60, 3.40) rectangle (13.12, 5.32);
 \fill[stage3Sub] (9.62, 4.96) rectangle (13.10, 5.30);
 \node[font=\fontsize{7.6}{8.6}\selectfont\bfseries, text=stage3Col] at (11.36, 5.13)
-  {$C^1$ Velocity-Basis Field};
+  {Velocity-Basis Field};
 
 \node[draw=stage3Col!70, fill=white, inner sep=0.5pt] at (11.58, 4.62)
   {\includegraphics[width=1.58cm, height=0.46cm]{thumb_qcal_mode3.png}};
@@ -407,8 +407,8 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
   {\includegraphics[width=1.58cm, height=0.46cm]{thumb_qcal_mode1.png}};
 
 \node[align=center, font=\fontsize{7.2}{8.3}\selectfont, text=slateHdr] at (11.36, 3.79)
-  {Calibrated Value $\hat{q}_{\mathrm{cal}}(\bm{\xi})$\\
-   \& Gradients $(\nabla_{\bm{p}}\hat{q},\,\nabla_{\bm{u}}\hat{q})$};
+  {Calibrated $\hat{q}_{\mathrm{cal}}(\bm{p}, \bm{u})$\\
+   \& Subgrads $(\nabla_{\bm{p}}\tilde{q}_{\mathrm{base}},\,\nabla_{\bm{u}}\tilde{q}_{\mathrm{base}})$};
 
 % Subtraction Node (Calibrates Raw Quantile minus Conformal Margin)
 \node[opCircle, draw=stage3Col, text=stage3Col, minimum size=0.34cm] (opSub) at (11.36, 2.98) {$\ominus$};
@@ -418,12 +418,12 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
 \draw[moduleBox, draw=stage3Col!85] (9.60, 0.84) rectangle (13.12, 2.56);
 \fill[stage3Sub] (9.62, 2.20) rectangle (13.10, 2.54);
 \node[font=\fontsize{7.6}{8.6}\selectfont\bfseries, text=stage3Col] at (11.36, 2.37)
-  {Regime-Stratified \texttt{RS-ACI}};
+  {Unclipped \texttt{RS-ACI}};
 \node[align=center, font=\fontsize{7.2}{8.3}\selectfont, text=slateHdr] at (11.36, 1.52)
   {\textbf{Split Regime Prior} $q_0(c)$\\
-   \textit{(Pre-Corner Safety)}\\[1.5pt]
+   \textit{(Pre-Feedback $t \le L$)}\\[1.5pt]
    \textbf{Online Adaptation} $\delta q_t$\\
-   \textit{(OOD Wind Shift Tracking)}};
+   \textit{(Unclipped OOD Tracking)}};
 \draw[->, line width=0.7pt, color=stage3Col] (11.36, 2.56) -- (opSub.south);
 
 % -------------------------------------------------------------------------
@@ -445,7 +445,7 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
 
 \draw[subBox, draw=stage4Col!55] (13.90, 3.60) rectangle (17.00, 4.14);
 \node[font=\fontsize{7.4}{8.4}\selectfont, text=slateHdr] at (15.45, 3.87)
-  {\textbf{Adjoint \texttt{NMPC}} \textit{(Gradients)}};
+  {\textbf{Subgrad.\ \texttt{NMPC}} \textit{(Adjoint)}};
 
 \draw[subBox, draw=stage4Col!55] (13.90, 2.86) rectangle (17.00, 3.42);
 \node[align=center, font=\fontsize{7.4}{8.4}\selectfont, text=slateHdr] at (15.45, 3.14)
@@ -454,9 +454,9 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
 % Card IV-B: Thin Emergency CBF + Plant
 \draw[moduleBox, draw=cbfCol!85, fill=cbfBg] (13.78, 0.84) rectangle (17.12, 2.24);
 \node[align=center, font=\fontsize{7.4}{8.6}\selectfont, text=slateHdr] at (15.45, 1.54)
-  {\textbf{\textcolor{cbfCol}{Thin \texttt{CBF} Safety Shield}}\\
+  {\textbf{\textcolor{cbfCol}{Kinematic Thin-\texttt{CBF} Filter}}\\
    $\downarrow$\\
-   \textbf{Quadrotor $SO(3)$ + \texttt{DOB}}};
+   \textbf{Quadrotor $SE(3)$ + \texttt{DOB}}};
 
 \draw[->, line width=0.75pt, color=stage4Col] (15.45, 2.66) -- (15.45, 2.24);
 
@@ -490,7 +490,7 @@ TIKZ_DOCUMENT = r"""\documentclass[tikz,border=1.5pt]{standalone}
 \draw[->, line width=0.75pt, dashed, color=amberCol] (fbRailL) -- (2.06, 0.84);
 
 \node[sigTag, draw=stage3Col!45] at (13.42, 0.30)
-  {Realized Clearance $\to$ \texttt{RS-ACI}};
+  {Causal Perceived $d_{\min}^{\mathrm{obs}} \to$ \texttt{RS-ACI}};
 \node[sigTag, draw=amberCol!50] at (6.70, 0.30)
   {Closed-Loop Flight Drag Residuals $\to$ \texttt{ProbeFlow}};
 

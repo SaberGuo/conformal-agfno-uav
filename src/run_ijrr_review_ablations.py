@@ -672,12 +672,27 @@ def _forest_worker(job: tuple) -> tuple[str, str, str, int, dict]:
         "loop_p50_ms": ep["latency_p50_ms"],
         "loop_p99_ms": ep["latency_p99_ms"],
         "obs_vs_true_dmin_mae_m": ep["obs_vs_true_dmin_mae_m"],
+        "map_rev_dmin_mae_m": ep["map_rev_dmin_mae_m"],
+        "map_rev_dmin_p95_m": ep["map_rev_dmin_p95_m"],
+        "max_abs_y_m": ep["max_abs_y_m"],
     }
+
+
+def fit_forest_mean_rs_aci(
+    net: Stage2AeroOperatorNet, cal_d: dict[str, np.ndarray], target_alpha: float = 0.10
+) -> RegimeStratifiedConformalCalibrator:
+    pred, _ = net.forward(cal_d["field_x"], cal_d["cond_c"], cal_d["esdf_raw"], cal_d["kappa"], cal_d["free_mask"])
+    p_mean = np.minimum(pred[:, 0], cal_d["esdf_raw"])
+    w_spds = np.hypot(cal_d["cond_c"][:, 4] * 8.0, cal_d["cond_c"][:, 5] * 8.0)
+    return RegimeStratifiedConformalCalibrator.fit_from_calibration_data(
+        p_mean, cal_d["target_mean"], cal_d["esdf_raw"], cal_d["kappa"], cal_d["free_mask"], w_spds,
+        target_alpha=target_alpha, gamma_lr=0.030,
+    )
 
 
 def run_block5_forest_paired_expanded() -> dict:
     print("[Block 5] Running expanded 36-episode paired 46.5m forest SITL with causal d_obs feedback...")
-    pf_net = train_or_load_stage1_probeflow(OUT_DIR)
+    pf_net = None
     z_f = np.load(OUT_DIR / "stage4_forest_operator_weights_v3.npz")
     ag_net = Stage2AeroOperatorNet(arch="ag_fno", seed=41)
     cnn_net = Stage2AeroOperatorNet(arch="pure_cnn", seed=41)
@@ -688,8 +703,8 @@ def run_block5_forest_paired_expanded() -> dict:
 
     z_d = np.load(OUT_DIR / "stage4_forest_dataset_v3.npz")
     cal_d = {k[4:]: z_d[k] for k in z_d.files if k.startswith("cal_")}
-    cal_ag = fit_rs_aci_calibrator(ag_net, cal_d, target_alpha=0.10)
-    cal_cnn = fit_rs_aci_calibrator(cnn_net, cal_d, target_alpha=0.10)
+    cal_ag = fit_forest_mean_rs_aci(ag_net, cal_d, target_alpha=0.10)
+    cal_cnn = fit_forest_mean_rs_aci(cnn_net, cal_d, target_alpha=0.10)
 
     tier_sdf_map = {
         "dense60": ["g31_dense60_311961.sdf", "g31_dense60_311962.sdf", "g31_dense60_311963.sdf"],
@@ -771,6 +786,9 @@ def run_block5_forest_paired_expanded() -> dict:
             "loop_p50_ms": round(float(np.mean([e["loop_p50_ms"] for e in all_e])), 2),
             "loop_p99_ms": round(float(np.mean([e["loop_p99_ms"] for e in all_e])), 2),
             "obs_vs_true_dmin_mae_m": round(float(np.mean([e["obs_vs_true_dmin_mae_m"] for e in all_e if e["obs_vs_true_dmin_mae_m"] > 0] or [0.0])), 4),
+            "map_rev_dmin_mae_m": round(float(np.mean([e["map_rev_dmin_mae_m"] for e in all_e if e["map_rev_dmin_mae_m"] > 0] or [0.0])), 4),
+            "map_rev_dmin_p95_m": round(float(np.percentile([e["map_rev_dmin_p95_m"] for e in all_e if e["map_rev_dmin_p95_m"] > 0] or [0.0], 95)), 4),
+            "max_abs_y_m": round(float(max(e["max_abs_y_m"] for e in all_e)), 3),
             "by_tier": by_tier,
         }
     return out

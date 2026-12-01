@@ -159,16 +159,15 @@ class RegimeStratifiedConformalCalibrator:
     def calibrate_field(
         self, raw_field: np.ndarray, esdf_grid: np.ndarray, kappa_grid: np.ndarray, wind_speed: float
     ) -> np.ndarray:
-        """Apply `q0(c) + q_aci` in open/wake shear zones while optionally applying throat passability
-        cap along narrow geometric medial ridges (`enable_throat_cap=True`).
+        """Apply non-negative protective conformal offset `max(0, q0(c) + q_aci)` in open/wake shear
+        zones while optionally applying throat passability cap along narrow medial ridges.
         """
-        q_tot = np.clip(self.q0_map(kappa_grid, wind_speed) + self.q_aci, self.q_min, self.q_max)
+        q_tot = np.clip(self.q0_map(kappa_grid, wind_speed) + self.q_aci, 0.0, self.q_max)
         if not self.enable_throat_cap:
             return np.minimum(esdf_grid, raw_field - q_tot)
         avail_pred_margin = np.maximum(0.0, raw_field - (R_PROT + 0.04))
         w_ap = 1.0 / (1.0 + np.exp(-14.0 * (kappa_grid - 0.22)))
-        q_pos = (1.0 - w_ap) * q_tot + w_ap * np.minimum(q_tot, 0.20 * avail_pred_margin)
-        q_capped = np.where(q_tot >= 0.0, q_pos, q_tot)
+        q_capped = (1.0 - w_ap) * q_tot + w_ap * np.minimum(q_tot, 0.20 * avail_pred_margin)
         return np.minimum(esdf_grid, raw_field - q_capped)
 
     def update_online(self, actual_dmin: float, calibrated_pred_at_commit: float) -> float:
@@ -430,6 +429,7 @@ def multistep_trajectory_cost_and_grad(
     compute_grad: bool = True,
     d_safe_offset: float = 0.16,
     d_crit_offset: float = 0.04,
+    global_y_bounds: tuple[float, float] | None = None,
 ) -> tuple[np.ndarray | float, np.ndarray | None, np.ndarray]:
     """Evaluate exact multi-step trajectory objective `J(U)` for control sequence(s) `u_seq`:
       - If `u_seq` is `(K, 2)` and `compute_grad=True` (NMPC mode): returns `(float_cost, grad_U (K, 2), p_traj (K+1, 2))`
@@ -445,7 +445,7 @@ def multistep_trajectory_cost_and_grad(
     d_crit = R_PROT + d_crit_offset
     eps_c = 0.022
     w_goal = 4.5
-    w_euc_goal = 1.10
+    w_euc_goal = 1.10 if global_y_bounds is None else 0.15
     w_run_geo = 0.11
     w_run_euc = 0.65 * in_arrival
     w_bar = 195.0
@@ -454,10 +454,10 @@ def multistep_trajectory_cost_and_grad(
     eps_y = 0.08
     x_lo = world.x_min + 0.55
     x_hi = world.x_max - 0.55
-    y_lo = world.y_min + 0.65
-    y_hi = world.y_max - 0.65
+    y_lo = world.y_min + 0.65 if global_y_bounds is None else max(world.y_min + 0.65, global_y_bounds[0])
+    y_hi = world.y_max - 0.65 if global_y_bounds is None else min(world.y_max - 0.65, global_y_bounds[1])
     v_cruise = min(world.ref_speed * 0.88, 2.50) * (1.0 - 0.65 * in_arrival)
-    w_cruise = 0.09 * (1.0 - in_arrival)
+    w_cruise = (0.09 if global_y_bounds is None else 0.025) * (1.0 - in_arrival)
     w_eff = 0.015 * in_arrival
     w_smooth = 0.080
 
@@ -660,39 +660,32 @@ def _committed_horizon_min_q(
     u_prev: np.ndarray,
     n_check: int = 7,
 ) -> float:
-    """Compute the minimum predicted calibrated clearance along the first `n_check` steps (`~0.84 s`)
-    of the committed multi-step plan `(p_k, u_k)`, matching the 0.80 s online ACI evaluation window!
+    """Evaluate the `0.80 s` swept calibrated clearance predicted at the committed state-action `(p0, u0)`,
+    matching the exact `0.80 s` (`40`-step) online ACI nonconformity window `[t, t+H]`.
     """
-    _, _, p_traj = multistep_trajectory_cost_and_grad(
-        u_plan, p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev, compute_grad=False
-    )
-    m = min(n_check, len(u_plan))
-    q_steps, _, _ = query_basis_clearance_and_grads(r_basis, world, p_traj[:m], u_plan[:m])
-    return float(np.min(q_steps))
+    q0_val, _, _ = query_basis_clearance_and_grads(r_basis, world, p0[None], u_plan[0:1])
+    return float(q0_val[0])
 
 def _build_homotopy_seeds(K: int, u_nom_vec: np.ndarray, u_warm: np.ndarray | None, dist_goal: float = 10.0) -> np.ndarray:
-    """Build structured multi-step agile & cautious S-curve and upwind-bypass homotopy seeds,
-    smoothly scaling speed down inside the final 1.6 m terminal arrival zone.
+    """Build structured two-stage kinodynamic homotopy lattice (`3 speeds x 5 entry headings x 3 exit turns`)
+    plus warm-start continuation, smoothly scaling speed inside the terminal arrival zone.
     """
     ang0 = math.atan2(u_nom_vec[1], u_nom_vec[0])
     taper = min(1.0, max(0.35, 0.75 * dist_goal))
-    spd_nom = max(float(np.linalg.norm(u_nom_vec)), 0.8 * taper)
+    spd_nom = max(float(np.linalg.norm(u_nom_vec)), 0.85 * taper)
     kh = K // 2
     seeds = []
     if u_warm is not None and len(u_warm) == K:
         seeds.append(np.vstack([u_warm[1:], u_nom_vec[None, :]]))
     seeds.append(np.tile(u_nom_vec[None, :], (K, 1)))
-    for s1, a1, s2, a2 in [
-        (spd_nom, ang0, spd_nom, ang0 + 1.05),                 # Agile entry -> sharp +y S-dodge
-        (spd_nom, ang0, spd_nom, ang0 - 1.05),                 # Agile entry -> sharp -y S-dodge
-        (0.92 * taper, ang0, 2.05 * taper, ang0 + 1.15),       # Cautious gate thread -> sharp +y S-dodge
-        (0.92 * taper, ang0, 2.05 * taper, ang0 - 1.15),       # Cautious gate thread -> sharp -y S-dodge
-        (0.90 * taper, ang0, 0.90 * taper, ang0),              # Cautious slow straight
-    ]:
-        u_s = np.empty((K, 2), dtype=np.float64)
-        u_s[:kh] = [s1 * math.cos(a1), s1 * math.sin(a1)]
-        u_s[kh:] = [s2 * math.cos(a2), s2 * math.sin(a2)]
-        seeds.append(u_s)
+    for spd_base in (1.05, 1.80, min(spd_nom, 2.48)):
+        s_eff = spd_base * taper
+        for da1 in (-1.15, -0.58, 0.0, +0.58, +1.15):
+            for da2 in (-0.55, 0.0, +0.55):
+                u_s = np.empty((K, 2), dtype=np.float64)
+                u_s[:kh] = [s_eff * math.cos(ang0 + da1), s_eff * math.sin(ang0 + da1)]
+                u_s[kh:] = [s_eff * math.cos(ang0 + da1 + da2), s_eff * math.sin(ang0 + da1 + da2)]
+                seeds.append(u_s)
     return np.stack(seeds, axis=0)
 
 
@@ -728,6 +721,7 @@ class MultiStepMPPIPlanner:
         geo_field: np.ndarray,
         world: FlowWorld,
         rng: np.random.Generator,
+        global_y_bounds: tuple[float, float] | None = None,
     ) -> tuple[np.ndarray, float]:
         to_g = world.goal_xy - p0
         dist_g = float(np.linalg.norm(to_g))
@@ -743,24 +737,28 @@ class MultiStepMPPIPlanner:
         c_seeds, _, _ = multistep_trajectory_cost_and_grad(
             h_seeds, p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev,
             compute_grad=False, d_safe_offset=self.d_safe_offset, d_crit_offset=self.d_crit_offset,
+            global_y_bounds=global_y_bounds,
         )
-        u_center = h_seeds[int(np.argmin(c_seeds))].copy()
+        if self.u_mean is not None and len(self.u_mean) == self.K:
+            cont_pen = 0.03 * np.mean(np.sum((h_seeds - self.u_mean[None]) ** 2, axis=-1), axis=-1)
+            u_center = h_seeds[int(np.argmin(c_seeds + cont_pen))].copy()
+        else:
+            u_center = h_seeds[int(np.argmin(c_seeds))].copy()
 
-        # Dual-scale tube perturbations: 50% fine tube (0.20 m/s) for narrow gates + 50% broad (0.68 m/s)
+        # Single-homotopy dual-scale tube perturbations (no opposite-homotopy cross-averaging!)
         n_fine = self.N // 2
         scales = np.empty((self.N, 1, 1), dtype=np.float64)
-        scales[:n_fine] = 0.20
-        scales[n_fine:] = self.sigma
+        scales[:n_fine] = 0.18
+        scales[n_fine:] = 0.52
         raw_eps = rng.standard_normal((self.N, self.K, 2)) * scales
         eps = np.empty_like(raw_eps)
         eps[:, 0, :] = raw_eps[:, 0, :]
         for k in range(1, self.K):
-            eps[:, k, :] = 0.62 * eps[:, k - 1, :] + math.sqrt(1.0 - 0.62 ** 2) * raw_eps[:, k, :]
+            eps[:, k, :] = 0.65 * eps[:, k - 1, :] + math.sqrt(1.0 - 0.65 ** 2) * raw_eps[:, k, :]
 
         u_batch = u_center[None, :, :] + eps
-        n_h = len(h_seeds)
-        u_batch[:n_h] = h_seeds
-        u_batch[n_h] = 0.0  # Full brake anchor
+        u_batch[0] = u_center
+        u_batch[1] = 0.0  # Full brake anchor
 
         # Clip candidate speeds to world.ref_speed
         spds = np.linalg.norm(u_batch, axis=-1, keepdims=True)
@@ -769,17 +767,170 @@ class MultiStepMPPIPlanner:
         costs, _, _ = multistep_trajectory_cost_and_grad(
             u_batch, p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev,
             compute_grad=False, d_safe_offset=self.d_safe_offset, d_crit_offset=self.d_crit_offset,
+            global_y_bounds=global_y_bounds,
         )
-        c_min = float(np.min(costs))
+        best_idx = int(np.argmin(costs))
+        c_min = float(costs[best_idx])
         weights = np.exp(-np.clip((costs - c_min) / self.lam, 0.0, 40.0))
         weights /= np.sum(weights)
-        self.u_mean = np.sum(weights[:, None, None] * u_batch, axis=0)
+        u_mean_cand = np.sum(weights[:, None, None] * u_batch, axis=0)
+        c_mean_arr, _, _ = multistep_trajectory_cost_and_grad(
+            u_mean_cand[None], p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev,
+            compute_grad=False, d_safe_offset=self.d_safe_offset, d_crit_offset=self.d_crit_offset,
+            global_y_bounds=global_y_bounds,
+        )
+        self.u_mean = u_mean_cand if float(c_mean_arr[0]) <= c_min + 0.85 else u_batch[best_idx].copy()
 
         u0_cmd = self.u_mean[0].copy()
         pred_q_win = _committed_horizon_min_q(
             self.u_mean, p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev
         )
         return u0_cmd, pred_q_win
+
+
+def polish_mppi_with_proximal_trust_region(
+    mppi: MultiStepMPPIPlanner,
+    p0: np.ndarray,
+    v0: np.ndarray,
+    u_prev: np.ndarray,
+    r_basis: np.ndarray,
+    v_drift_grid: np.ndarray,
+    geo_field: np.ndarray,
+    world: FlowWorld,
+    rng: np.random.Generator,
+    kappa_grid: np.ndarray | None = None,
+    polish_iters: int = 3,
+    trust_radius: float = 0.32,
+    prox_weight: float = 0.30,
+    global_y_bounds: tuple[float, float] | None = None,
+    kap_thresh: float = 0.35,
+    margin_thresh: float = 0.045,
+) -> tuple[np.ndarray, float]:
+    """Trust-Region Aperture-Gated Hybrid Planner:
+      1. Proposes global homotopy tube mean `U_mppi` via sampling `MPPI`.
+      2. Aperture/margin gate: skips gradient polishing when `max kappa_ridge < 0.35` or when
+         `MPPI` already clears obstacles comfortably (`min_q0 >= R_PROT + 0.045`), preserving
+         MPPI's smooth open-lane tracking and low latency identically.
+      3. Inside narrow throats (`kappa_ridge >= 0.35`) with tight clearance (`min_q0 < R_PROT + 0.045`),
+         ascends the smooth softmin bottleneck clearance `Q_bot(U) = -tau * log sum_n exp(-q_n / tau)`
+         via exact discrete-time adjoints `(dq/dp, dq/du)` inside trust ball `||u_k - u_mppi,k||_2 <= trust_radius`,
+         accepting strictly clearance-improving updates (`min_q_cand > best_min_q + 0.002`) without sacrificing goal progress.
+    """
+    u0_mppi, pred_q_mppi = mppi.plan(
+        p0, v0, u_prev, r_basis, v_drift_grid, geo_field, world, rng, global_y_bounds=global_y_bounds
+    )
+    assert mppi.u_mean is not None
+    u_mppi = mppi.u_mean.copy()
+
+    c0_arr, _, p_traj0 = multistep_trajectory_cost_and_grad(
+        u_mppi[None], p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev,
+        compute_grad=False, d_safe_offset=mppi.d_safe_offset, d_crit_offset=mppi.d_crit_offset,
+        global_y_bounds=global_y_bounds,
+    )
+    base_cost = float(c0_arr[0])
+    geo0_end = float(world.sample_field(geo_field, p_traj0[0, -1:])[0])
+
+    m_chk = min(8, len(u_mppi))
+    q_along0, _, _ = query_basis_clearance_and_grads(r_basis, world, p_traj0[0, 1 : m_chk + 1], u_mppi[:m_chk])
+    min_q0 = float(np.min(q_along0))
+    kap_max = 1.0
+    if kappa_grid is not None:
+        kap_max = float(np.max(world.sample_field(kappa_grid, p_traj0[0, 1 : m_chk + 1])))
+    if min_q0 >= R_PROT + margin_thresh or kap_max < kap_thresh:
+        return u0_mppi, pred_q_mppi
+
+    dt_step = 0.12
+    alpha_v = 1.0 - math.exp(-dt_step / 0.24)
+    dist_p0_goal = float(np.linalg.norm(world.goal_xy - p0))
+    drift_gain = 0.22 * float(np.clip((dist_p0_goal - 0.65) / 1.45, 0.0, 1.0))
+    tau_bot = 0.035
+
+    best_u = u_mppi.copy()
+    best_raw = base_cost
+    best_min_q = min_q0
+
+    for _ in range(polish_iters):
+        # Forward 8-step rollout & cache (qk, dq_dp, dq_du, J_vdr) for bottleneck clearance ascent
+        pk = p0.copy()
+        vk = v0.copy()
+        q_vals = np.empty(m_chk, dtype=np.float64)
+        dq_dps = np.empty((m_chk, 2), dtype=np.float64)
+        dq_dus = np.empty((m_chk, 2), dtype=np.float64)
+        j_vdrs = np.empty((m_chk, 2, 2), dtype=np.float64)
+        for k in range(m_chk):
+            vdx, gvdx = sample_field_and_grad(v_drift_grid[..., 0], world, pk[None])
+            vdy, gvdy = sample_field_and_grad(v_drift_grid[..., 1], world, pk[None])
+            j_vdrs[k] = np.vstack([gvdx[0], gvdy[0]])
+            vk = (1.0 - alpha_v) * vk + alpha_v * best_u[k] + drift_gain * alpha_v * np.array([vdx[0], vdy[0]])
+            pk = pk + dt_step * vk
+            qv, gp, gu = query_basis_clearance_and_grads(r_basis, world, pk[None], best_u[k : k + 1])
+            q_vals[k] = float(qv[0])
+            dq_dps[k] = gp[0]
+            dq_dus[k] = gu[0]
+
+        q_shift = q_vals - np.min(q_vals)
+        w_bot = np.exp(-np.clip(q_shift / tau_bot, 0.0, 35.0))
+        w_bot /= np.sum(w_bot)
+
+        # Backward discrete-time adjoint for d(Q_bot)/du_k
+        g_asc = np.zeros_like(best_u)
+        mu_p = np.zeros(2, dtype=np.float64)
+        mu_v = np.zeros(2, dtype=np.float64)
+        for k in range(m_chk - 1, -1, -1):
+            mu_p = mu_p + w_bot[k] * dq_dps[k]
+            mu_v_plus = mu_v + dt_step * mu_p
+            uk_prev = u_prev if k == 0 else best_u[k - 1]
+            g_asc[k] += (
+                w_bot[k] * dq_dus[k]
+                + alpha_v * mu_v_plus
+                - prox_weight * (best_u[k] - u_mppi[k])
+                - 0.05 * (best_u[k] - uk_prev)
+            )
+            if k > 0:
+                g_asc[k - 1] += 0.05 * (best_u[k] - uk_prev)
+            mu_p = mu_p + (drift_gain * alpha_v) * (j_vdrs[k].T @ mu_v_plus)
+            mu_v = (1.0 - alpha_v) * mu_v_plus
+
+        gn = float(np.linalg.norm(g_asc[:m_chk]))
+        if gn < 1e-5:
+            break
+        g_unit = g_asc / max(gn, 0.15)
+
+        accepted = False
+        for step_lr in (0.18, 0.09, 0.04):
+            u_cand = best_u + step_lr * g_unit
+            du = u_cand - u_mppi
+            du_n = np.linalg.norm(du, axis=-1, keepdims=True)
+            u_cand = np.where(du_n > trust_radius, u_mppi + du * (trust_radius / np.maximum(du_n, 1e-8)), u_cand)
+            sp = np.linalg.norm(u_cand, axis=-1, keepdims=True)
+            u_cand = np.where(sp > world.ref_speed, u_cand * (world.ref_speed / np.maximum(sp, 1e-8)), u_cand)
+
+            c_arr, _, p_cand = multistep_trajectory_cost_and_grad(
+                u_cand[None], p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev,
+                compute_grad=False, d_safe_offset=mppi.d_safe_offset, d_crit_offset=mppi.d_crit_offset,
+                global_y_bounds=global_y_bounds,
+            )
+            c_raw = float(c_arr[0])
+            geo_cand_end = float(world.sample_field(geo_field, p_cand[0, -1:])[0])
+            q_cand, _, _ = query_basis_clearance_and_grads(r_basis, world, p_cand[0, 1 : m_chk + 1], u_cand[:m_chk])
+            min_q_cand = float(np.min(q_cand))
+            if min_q_cand > best_min_q + 0.002 and c_raw <= base_cost + 0.40 and geo_cand_end <= geo0_end + 0.12:
+                best_u = u_cand
+                best_raw = c_raw
+                best_min_q = min_q_cand
+                accepted = True
+                break
+        if not accepted:
+            break
+
+    if best_min_q <= min_q0 + 0.002:
+        return u0_mppi, pred_q_mppi
+    if best_min_q > min_q0 + 0.010:
+        mppi.u_mean = 0.78 * u_mppi + 0.22 * best_u
+    pred_q_win = _committed_horizon_min_q(
+        best_u, p0, v0, r_basis, v_drift_grid, geo_field, world, u_prev
+    )
+    return best_u[0].copy(), pred_q_win
 
 
 class MultiStepGradientNMPCPlanner:
@@ -998,45 +1149,12 @@ def run_stage3_closed_loop_episode(
                 u_plan_raw, pred_cal_q = planner_nmpc.plan(
                     pos_xy, vel_xy, v_cmd[0], r_basis, v_drift_grid, geo_field, world
                 )
-            else:  # "hybrid": MPPI global homotopy selection + 4-step damped adjoint subgradient polishing
+            else:  # "hybrid": Trust-Region Aperture-Gated proximal subgradient polishing around MPPI
                 assert planner_mppi is not None
-                _, _ = planner_mppi.plan(
-                    pos_xy, vel_xy, v_cmd[0], r_basis, v_drift_grid, geo_field, world, rng
-                )
-                u_pol = planner_mppi.u_mean.copy()
-                c0_h, _, _ = multistep_trajectory_cost_and_grad(
-                    u_pol[None], pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0], compute_grad=False
-                )
-                best_cost_h = float(c0_h[0])
-                best_u_h = u_pol.copy()
-                vel_mh = np.zeros_like(u_pol)
-                for it_h in range(4):
-                    cost_h, grad_h, _ = multistep_trajectory_cost_and_grad(
-                        u_pol, pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0], compute_grad=True
-                    )
-                    assert grad_h is not None
-                    if float(cost_h) <= best_cost_h:
-                        best_cost_h = float(cost_h)
-                        best_u_h = u_pol.copy()
-                    else:
-                        u_pol = 0.5 * (u_pol + best_u_h)
-                        vel_mh *= 0.25
-                    gn_h = float(np.linalg.norm(grad_h))
-                    if gn_h < 1e-4:
-                        break
-                    vel_mh = 0.35 * vel_mh - 0.045 * (grad_h * min(1.0, 3.5 / gn_h))
-                    u_pol = u_pol + vel_mh
-                    sp_h2 = np.linalg.norm(u_pol, axis=-1, keepdims=True)
-                    u_pol = np.where(sp_h2 > world.ref_speed, u_pol * (world.ref_speed / np.maximum(sp_h2, 1e-8)), u_pol)
-                cf_h, _, _ = multistep_trajectory_cost_and_grad(
-                    u_pol[None], pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0], compute_grad=False
-                )
-                if float(cf_h[0]) < best_cost_h:
-                    best_u_h = u_pol.copy()
-                planner_mppi.u_mean = best_u_h.copy()
-                u_plan_raw = best_u_h[0].copy()
-                pred_cal_q = _committed_horizon_min_q(
-                    best_u_h, pos_xy, vel_xy, r_basis, v_drift_grid, geo_field, world, v_cmd[0]
+                kap_g = static_tensors[2][0] if static_tensors is not None else None
+                u_plan_raw, pred_cal_q = polish_mppi_with_proximal_trust_region(
+                    planner_mppi, pos_xy, vel_xy, v_cmd[0], r_basis, v_drift_grid, geo_field, world, rng,
+                    kappa_grid=kap_g, polish_iters=4, trust_radius=0.32, prox_weight=0.30,
                 )
 
             if cal is not None and d_true <= 1.75:

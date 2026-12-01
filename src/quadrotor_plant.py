@@ -2,8 +2,8 @@
 coupling, exact SO(3) geometric attitude control, and onboard reactive
 Disturbance Observer (DOB / INDI-style wind estimator).
 
-Parameters correspond to a 1.10 kg X-configuration quadrotor (`x500_mid360`:
-mass = 1.10 kg, r_prot = 0.42 m, physics_dt = 0.004 s, control_dt = 0.02 s).
+Parameters match `/Users/xiaoguo/research/quadrotor_method_ablation_v14_20261113/PHYSICS_SPEC.json`
+(`x500_mid360`: mass = 1.10 kg, r_prot = 0.42 m, physics_dt = 0.004 s, control_dt = 0.02 s).
 """
 from __future__ import annotations
 
